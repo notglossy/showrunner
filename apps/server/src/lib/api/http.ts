@@ -10,6 +10,7 @@ export type ApiErrorCode =
   | 'not_found'
   | 'conflict'
   | 'payload_too_large'
+  | 'rate_limited'
   | 'upstream_failed'
   | 'not_configured'
   | 'internal_error';
@@ -40,6 +41,12 @@ export const notFound = (what: string) => new ApiError(404, 'not_found', `${what
 export const unauthorized = (message = 'Authentication required') =>
   new ApiError(401, 'unauthorized', message);
 export const conflict = (message: string) => new ApiError(409, 'conflict', message);
+export const tooManyAttempts = (retryAfterMs: number) =>
+  new ApiError(
+    429,
+    'rate_limited',
+    `Too many failed attempts. Try again in ${Math.ceil(retryAfterMs / 1000)} seconds.`,
+  );
 
 /** Serializes an `ApiError` into the `{ error: { code, message, issues } }` JSON body. */
 export function errorResponse(err: ApiError): Response {

@@ -1,7 +1,8 @@
-import { unauthorized } from '@/lib/api/http';
+import { tooManyAttempts, unauthorized } from '@/lib/api/http';
 import { env } from '@/lib/env';
 
 import { hmacSha256, safeEqual, sha256 } from './crypto';
+import { createAttemptLimiter } from './limiter';
 
 export const ADMIN_COOKIE = 'showrunner_admin';
 export const ADMIN_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -12,6 +13,39 @@ const sessionKey = () => sha256(`showrunner-admin-session:${env().ADMIN_PASSWORD
 /** True when `candidate` matches `ADMIN_PASSWORD` (constant-time compare). */
 export function checkAdminPassword(candidate: string): boolean {
   return safeEqual(candidate, env().ADMIN_PASSWORD);
+}
+
+/**
+ * Where a password was presented. Per-device endpoints get their own bucket: a display retrying
+ * with a stale token lands on the Bearer check there, and that must not lock the owner out of login.
+ */
+export type PasswordScope = 'admin' | 'device';
+
+const limiters = { admin: createAttemptLimiter(), device: createAttemptLimiter() };
+
+export type PasswordAttempt = { ok: true } | { ok: false; retryAfterMs: number };
+
+/**
+ * Checks a presented admin password against the failed-attempt limiter. While the scope is locked
+ * out nothing is compared, so the right password is refused too; `retryAfterMs` is then above 0.
+ */
+export function attemptAdminPassword(
+  candidate: string,
+  scope: PasswordScope = 'admin',
+  now = Date.now(),
+): PasswordAttempt {
+  const limiter = limiters[scope];
+  const retryAfterMs = limiter.lockedFor(now);
+  if (retryAfterMs > 0) return { ok: false, retryAfterMs };
+  if (checkAdminPassword(candidate)) return { ok: true };
+  limiter.fail(now);
+  return { ok: false, retryAfterMs: 0 };
+}
+
+/** Clears failed-attempt counts and lockouts. Tests only. */
+export function resetPasswordLimiters(): void {
+  limiters.admin.reset();
+  limiters.device.reset();
 }
 
 /** Cookie value: `v1.<expiresAtMs>.<hmac>`. */
@@ -33,13 +67,19 @@ export function verifyAdminSession(value: string | undefined, now = Date.now()):
   return Number(expires) > now;
 }
 
-/** Reads a named cookie value from the request, or undefined when absent. */
+/** Reads a named cookie value from the request, or undefined when absent or not decodable. */
 export function readCookie(req: Request, name: string): string | undefined {
   const header = req.headers.get('cookie');
   if (!header) return undefined;
   for (const part of header.split(';')) {
     const [k, ...rest] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(rest.join('='));
+    if (k !== name) continue;
+    try {
+      return decodeURIComponent(rest.join('='));
+    } catch {
+      // Malformed percent-encoding: an invalid credential, not a server error.
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -51,16 +91,28 @@ export function bearerToken(req: Request): string | undefined {
   return match?.[1]?.trim();
 }
 
-/** Admin = valid session cookie, or `Authorization: Bearer <ADMIN_PASSWORD>`. */
-export function isAdminRequest(req: Request): boolean {
+/**
+ * Admin = valid session cookie, or `Authorization: Bearer <ADMIN_PASSWORD>`. Bearer guesses are
+ * rate limited per `scope`; during a lockout a Bearer password is refused and the cookie still works.
+ */
+export function isAdminRequest(req: Request, scope: PasswordScope = 'admin'): boolean {
   if (verifyAdminSession(readCookie(req, ADMIN_COOKIE))) return true;
   const bearer = bearerToken(req);
-  return bearer !== undefined && checkAdminPassword(bearer);
+  return bearer !== undefined && attemptAdminPassword(bearer, scope).ok;
 }
 
-/** Throws 401 unless the admin session cookie or bearer password checks out. */
+/**
+ * Throws 401 unless the admin session cookie or bearer password checks out, or 429 while Bearer
+ * passwords are locked out after repeated failures.
+ */
 export function requireAdmin(req: Request): void {
-  if (!isAdminRequest(req)) throw unauthorized();
+  if (verifyAdminSession(readCookie(req, ADMIN_COOKIE))) return;
+  const bearer = bearerToken(req);
+  if (bearer === undefined) throw unauthorized();
+  const attempt = attemptAdminPassword(bearer);
+  if (attempt.ok) return;
+  if (attempt.retryAfterMs > 0) throw tooManyAttempts(attempt.retryAfterMs);
+  throw unauthorized();
 }
 
 /** `Set-Cookie` value that stores the admin session until `expiresAt`. */

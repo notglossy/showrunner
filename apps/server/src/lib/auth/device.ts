@@ -83,7 +83,7 @@ export type Viewer = { kind: 'device'; device: Device } | { kind: 'admin'; devic
 export function requireDeviceOrAdmin(req: Request, deviceId: string): Viewer {
   const device = getDb().select().from(devices).where(eq(devices.id, deviceId)).get();
   if (device && presentsDeviceToken(req, device)) return { kind: 'device', device };
-  if (isAdminRequest(req)) {
+  if (isAdminRequest(req, 'device')) {
     if (!device) throw notFound('Device');
     return { kind: 'admin', device };
   }

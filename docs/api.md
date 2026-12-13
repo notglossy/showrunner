@@ -10,13 +10,13 @@ All request bodies are JSON and validated with Zod (`apps/server/src/lib/api/sch
 
 Codes: `bad_request` 400, `validation_failed` 400, `unauthorized` 401, `forbidden` 403,
 `registration_closed` 403, `not_found` 404, `conflict` 409, `payload_too_large` 413,
-`internal_error` 500.
+`rate_limited` 429, `internal_error` 500.
 
 ## Authentication
 
 | Caller | How |
 |---|---|
-| **Admin** | `showrunner_admin` session cookie from `POST /api/auth/login`, **or** `Authorization: Bearer <ADMIN_PASSWORD>`. |
+| **Admin** | `showrunner_admin` session cookie from `POST /api/auth/login`, **or** `Authorization: Bearer <ADMIN_PASSWORD>`. Ten wrong passwords within a minute (login and Bearer together) lock password checks out for 30 seconds: `rate_limited` 429, for the right password too. A session cookie keeps working during a lockout. |
 | **Device, registration** | Any one of: the device's current token (Bearer or cookie, see below); `X-Kiosk-Secret: <DEVICE_SHARED_SECRET>` when the server has that variable set; or, without a secret, the dashboard's **registration window** being open (Devices → "Add a display", 10 minutes, closes on claim). A claimed device id can only be re-registered with its token. `GET /api/health` reports the mode. |
 | **Device, everything else** | The per-device token returned by registration, as `Authorization: Bearer <token>` (native calls) **or** the cookie `showrunner_device=<deviceId>.<token>` set for the server origin (WebView page, data, SSE, log). Registering again rotates the token; the previous token keeps working for 10 minutes (covers HTTP stacks that silently retry the registration POST), and older ones stop working. |
 
