@@ -106,6 +106,10 @@ describe('safeNextPath', () => {
     for (const next of [
       '//evil.example',
       '/\\evil.example',
+      '/.//evil.example',
+      '/..//evil.example',
+      '/a/..//evil.example',
+      '/%2e//evil.example',
       '/\t/evil.example',
       '/\n/evil.example',
       'https://evil.example',

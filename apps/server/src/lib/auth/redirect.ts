@@ -17,5 +17,7 @@ export function safeNextPath(next: unknown): string {
     return FALLBACK;
   }
   if (url.origin !== BASE) return FALLBACK;
+  // Dot segments collapse while parsing: "/.//host" comes out as "//host", another origin again.
+  if (url.pathname.startsWith('//')) return FALLBACK;
   return `${url.pathname}${url.search}${url.hash}`;
 }
