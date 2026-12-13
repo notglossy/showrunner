@@ -37,7 +37,13 @@ serial=${ANDROID_SERIAL:-}
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --server) server=$2; shift 2 ;;
-    --secret) secret=$2; shift 2 ;;
+    --secret)
+      # An unset shell variable here would silently install a display that cannot register.
+      if [[ -z "${2:-}" ]]; then
+        echo "install: --secret is empty. Pass the server's DEVICE_SHARED_SECRET, or drop --secret if the server has none." >&2
+        exit 2
+      fi
+      secret=$2; shift 2 ;;
     --strict|--device-owner) device_owner=true; shift ;;
     --home) home=true; shift ;;
     --no-build) build=false; shift ;;

@@ -1,12 +1,12 @@
 import { Logo } from '@/components/logo';
+import { safeNextPath } from '@/lib/auth/redirect';
 import { env } from '@/lib/env';
 
 import { LoginForm } from './login-form';
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const { next } = await searchParams;
-  const target =
-    typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  const target = safeNextPath(next);
   const version = env().APP_VERSION;
   return (
     <div className="bg-ground grid min-h-screen grid-rows-[auto_1fr] md:grid-cols-[5fr_4fr] md:grid-rows-none">

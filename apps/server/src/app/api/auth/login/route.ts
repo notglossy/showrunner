@@ -1,11 +1,13 @@
-import { parseJson, route, unauthorized } from '@/lib/api/http';
+import { parseJson, route, tooManyAttempts, unauthorized } from '@/lib/api/http';
 import { isSecureRequest } from '@/lib/api/request';
 import { LoginRequestSchema } from '@/lib/api/schemas';
-import { adminCookieHeader, checkAdminPassword, createAdminSession } from '@/lib/auth/admin';
+import { adminCookieHeader, attemptAdminPassword, createAdminSession } from '@/lib/auth/admin';
 
 export const POST = route(async (req) => {
   const { password } = await parseJson(req, LoginRequestSchema);
-  if (!checkAdminPassword(password)) {
+  const attempt = attemptAdminPassword(password);
+  if (!attempt.ok) {
+    if (attempt.retryAfterMs > 0) throw tooManyAttempts(attempt.retryAfterMs);
     await new Promise((r) => setTimeout(r, 500)); // slow down guessing
     throw unauthorized('Incorrect password');
   }

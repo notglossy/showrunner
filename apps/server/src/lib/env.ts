@@ -1,12 +1,32 @@
 import { z } from 'zod';
 
+// Shipped in .env.example by releases up to v0.3.0-beta.6; a known value is not a credential.
+const PLACEHOLDER = 'change-me';
+const notPlaceholder = (name: string, hint: string) =>
+  [
+    (v: string) => v !== PLACEHOLDER,
+    `${name} is still the "${PLACEHOLDER}" placeholder: ${hint}`,
+  ] as const;
+
 const EnvSchema = z.object({
-  ADMIN_PASSWORD: z.string().min(1, 'ADMIN_PASSWORD is required'),
+  ADMIN_PASSWORD: z
+    .string()
+    .min(1, 'ADMIN_PASSWORD is required')
+    .refine(...notPlaceholder('ADMIN_PASSWORD', 'set your own dashboard password in .env')),
   /**
    * Unset = devices register while the dashboard's registration window is open (needs app 0.3+).
    * Set = devices must send it in the X-Kiosk-Secret header, any time (managed fleets).
    */
-  DEVICE_SHARED_SECRET: z.string().min(1).optional(),
+  DEVICE_SHARED_SECRET: z
+    .string()
+    .min(1)
+    .refine(
+      ...notPlaceholder(
+        'DEVICE_SHARED_SECRET',
+        'leave it blank (displays then register while "Add a display" is open), or generate one with `openssl rand -hex 32`',
+      ),
+    )
+    .optional(),
   DATABASE_PATH: z.string().min(1).default('./data/showrunner.db'),
   WEATHER_LAT: z.coerce.number().min(-90).max(90).default(34.0522),
   WEATHER_LON: z.coerce.number().min(-180).max(180).default(-118.2437),
