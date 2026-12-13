@@ -54,3 +54,6 @@ __pycache__/
 
 # local dev server config for the Claude desktop preview
 .claude/launch.json
+
+# local evaluation reports
+/docs/evaluation/
