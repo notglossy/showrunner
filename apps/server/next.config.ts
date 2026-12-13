@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Native module; must not be bundled.
   serverExternalPackages: ['better-sqlite3'],
+  // next/image is not used; this also turns the unauthenticated /_next/image optimizer route off.
+  images: { unoptimized: true },
   async headers() {
     return [
       {
