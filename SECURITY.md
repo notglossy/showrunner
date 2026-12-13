@@ -15,7 +15,8 @@ update by changing `SHOWRUNNER_VERSION` and pulling. There are no release branch
 
 ## Reporting a vulnerability
 
-Open a GitHub Security Advisory (preferred) or an issue. Include:
+Report privately through GitHub: the repository's **Security** tab → **Report a vulnerability**.
+Please do not open a public issue for a vulnerability. Include:
 
 - what an attacker on the LAN (or with dashboard access) can do,
 - steps to reproduce against a default `docker compose` install,
@@ -23,9 +24,28 @@ Open a GitHub Security Advisory (preferred) or an issue. Include:
 
 Do not include secrets, device tokens, or pairing codes in reports.
 
+## What ShowRunner trusts
+
+- **The LAN.** The server speaks plain HTTP on port 3000 and is not meant to face the internet.
+  The admin password, session cookie and device tokens cross the LAN unencrypted. Ten wrong
+  passwords within a minute pause password checks for 30 seconds; that slows guessing, it does not
+  make a weak password safe.
+- **Screens are code.** A screen is HTML, CSS and JavaScript that you, an AI model or someone
+  else's template wrote. The editor preview runs it in a sandboxed frame without your session.
+  On a display it runs with that display's identity: it can read the data sent to the display
+  (including the weather location) and can make network requests. **Open live page** in the
+  dashboard runs it in your browser with your admin session. Read generated or pasted screens
+  before you assign them. The checks shown after AI generation are a lint, not a sandbox.
+- **adb on the display.** Device setup enables adb, and a host that adb has authorised controls
+  the display completely. Turn network adb off after setup (`docs/device-setup.md`, step 6).
+
+`docs/operations.md` has a hardening checklist.
+
 ## Scope notes
 
-- Physical access to the Echo Show, your LAN, or the Docker host is out of
-  scope: anyone there already owns the kiosk.
+- Physical access to the Echo Show or the Docker host is out of scope: anyone there already owns
+  the kiosk. An attacker who is merely on the same LAN is in scope for reaching admin access or
+  another display's identity without a credential; sniffing or tampering with the plain-HTTP
+  traffic is a known limit, not a finding.
 - AI screen generation proxies your configured provider with your key; key
   handling is between you and that provider.

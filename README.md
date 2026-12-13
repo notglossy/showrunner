@@ -42,7 +42,7 @@ install.
    mkdir showrunner && cd showrunner
    curl -fsSLO https://raw.githubusercontent.com/notglossy/showrunner/main/docker-compose.yml
    curl -fsSL https://raw.githubusercontent.com/notglossy/showrunner/main/.env.example -o .env
-   # edit .env: set ADMIN_PASSWORD; SHOWRUNNER_VERSION picks the release (see Configuration)
+   # edit .env: set ADMIN_PASSWORD (required); SHOWRUNNER_VERSION picks the release (see Configuration)
    ```
 
 2. **Run it.**
@@ -52,21 +52,27 @@ install.
    ```
 
    Open `http://<server-lan-ip>:3000`, log in with `ADMIN_PASSWORD`. Health check:
-   `/api/health`. The SQLite database lives on the `showrunner-data` volume. To update, change
-   `SHOWRUNNER_VERSION` and run `docker compose pull && docker compose up -d`. Match the app
-   version on the display to the server version: a release carries both.
+   `/api/health`. The SQLite database lives on the `showrunner-data` volume;
+   [back it up](docs/operations.md#back-up). To update, change `SHOWRUNNER_VERSION` and run
+   `docker compose pull && docker compose up -d`. Match the app version on the display to the
+   server version: a release carries both. Keep port 3000 on your LAN: ShowRunner speaks plain
+   HTTP and is not built to face the internet (see the
+   [hardening checklist](docs/operations.md#hardening-checklist)).
 
 3. **Prepare the display** once, following [docs/device-setup.md](docs/device-setup.md):
-   enable adb, then install the app with the server address and secret. Use the APK from the
-   [latest release](https://github.com/notglossy/showrunner/releases), or drop `--apk` to build it
-   yourself with Android Studio's JDK:
+   enable adb, then install the app with the server address. Download the APK from the
+   [latest release](https://github.com/notglossy/showrunner/releases) and the install script
+   (it needs `adb` and `python3`), then open **Add a display** in the dashboard so the display can
+   register:
 
    ```sh
-   scripts/install.sh --apk showrunner-<version>.apk --server http://<server-lan-ip>:3000 --secret "$DEVICE_SHARED_SECRET" --home
+   curl -fsSLO https://raw.githubusercontent.com/notglossy/showrunner/main/scripts/install.sh
+   bash install.sh --apk showrunner-<version>.apk --server http://<server-lan-ip>:3000 --home
    ```
 
-   Leave out `--secret` if the server has no `DEVICE_SHARED_SECRET`; then open **Add a display** in the
-   dashboard so the display can register.
+   If you set `DEVICE_SHARED_SECRET` on the server, add `--secret <that value>` instead of opening
+   **Add a display**. From a checkout, `scripts/install.sh` without `--apk` builds the app with
+   Android Studio's JDK.
 
    The display shows a pairing code. In the dashboard, open **Devices**, claim the code and give
    the device a name. It starts on the built-in Default screen.
@@ -121,6 +127,7 @@ Every pull request runs the same checks, a CodeQL scan and an AI review. See
 
 - [Architecture](docs/architecture.md): components, request and event flow, key decisions.
 - [Device setup](docs/device-setup.md): every adb step, kiosk modes, release signing, troubleshooting.
+- [Running ShowRunner](docs/operations.md): backup and restore, upgrades, recovery, hardening checklist.
 - [HTTP API](docs/api.md): authentication, device and admin endpoints, error shape.
 - [Screen authoring](docs/screen-authoring.md): the template contract and the data available to screens.
 - [Glossary](docs/glossary.md).

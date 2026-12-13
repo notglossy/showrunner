@@ -81,9 +81,12 @@ From the repo root (builds a debug APK with Android Studio's JDK if `JAVA_HOME` 
 ```sh
 # USB is more reliable for the 7 MB APK; find the serial with `adb devices`
 scripts/install.sh --serial <usb-serial> \
-  --server http://<server-lan-ip>:3000 --secret "$DEVICE_SHARED_SECRET" \
+  --server http://<server-lan-ip>:3000 \
   --home                # launcher kiosk mode (recommended); add --strict for strict mode
 ```
+
+Then open **Add a display** in the dashboard so the display can register. Only when the server sets
+`DEVICE_SHARED_SECRET`, add `--secret <that value>` instead; the script refuses an empty `--secret`.
 
 What it does, step by step (run these by hand if you prefer):
 
@@ -154,8 +157,11 @@ Releases on GitHub carry a release-signed APK, so no Android build is needed on 
 
 ```sh
 scripts/install.sh --apk ~/Downloads/showrunner-v0.2.0-beta.1.apk --home --serial <usb-serial> \
-  --server http://<server-lan-ip>:3000 --secret "$DEVICE_SHARED_SECRET"
+  --server http://<server-lan-ip>:3000        # plus --secret <value> if the server sets DEVICE_SHARED_SECRET
 ```
+
+Without a checkout, download the script on its own (it needs only `adb` and `python3` when used with `--apk`):
+`curl -fsSLO https://raw.githubusercontent.com/notglossy/showrunner/main/scripts/install.sh`, then `bash install.sh …`.
 
 Updating from a debug build to a release APK needs `--reinstall` once (different signing key), as in step 4 above.
 
@@ -262,7 +268,7 @@ screens (JavaScript) can't trigger them.
 | Page or heartbeat HTTP 401 | The app re-registers automatically. If it persists, check `DEVICE_SHARED_SECRET` matches the config. On a server without a secret, a claimed display that lost its token cannot re-register on its own (see the known limitation below): delete it in the dashboard (Devices → trash), open **Add a display**, and it registers again with a new pairing code within about 30 seconds; claim it again. |
 | "Registration is closed" | The server has no `DEVICE_SHARED_SECRET` and the dashboard's registration window is not open: Devices → **Add a display**, then tap Connect again (or wait: the app retries on its own) within 10 minutes. |
 | Inspect the page | Debug builds enable WebView debugging: `adb forward tcp:9222 localabstract:$(adb shell cat /proc/net/unix \| grep -oE 'webview_devtools_remote_[0-9]+' \| head -1)` then open `chrome://inspect` (or `http://localhost:9222/json`). |
-| adb says `unauthorized` (`adb devices`, or `install.sh` reports it) | The device has not accepted this computer's adb key: the dialog was declined, adb's key changed, or authorizations were revoked. Accept the "Allow USB debugging?" dialog on the device with "Always allow", leaving the kiosk (exit menu) if the dialog is hidden behind it. Still nothing: `adb kill-server && adb connect <device-ip>:5555`, or Developer options → Revoke USB debugging authorizations, then reconnect. |
+| adb says `unauthorized` (`adb devices`, or `install.sh` reports it) | The device has not accepted this computer's adb key: the dialog was declined, adb's key changed, or authorizations were revoked. Accept the "Allow USB debugging?" dialog on the device with "Always allow", leaving the kiosk (exit menu) if the dialog is hidden behind it. Still nothing: `adb kill-server && adb connect <device-ip>:5555`, or Developer options → Revoke USB debugging authorizations, then reconnect. Seen on the Echo: over Wi-Fi no dialog appeared at all, even with Android settings in front; plugging in USB brought the dialog up, and after accepting it there the same computer connected over Wi-Fi too. A computer approved months earlier had to be approved again (Android 11 forgets adb keys unused for 7 days unless Developer options → **Disable adb authorization timeout** is on; the timeout is the likely cause, not confirmed). |
 | Device went back to pairing | It was deleted on the server, or now points at a different server; claim it there. |
 | `am force-stop` does nothing / "intent has been delivered to currently running top-most instance" | Strict mode is on, or the app is already running. Reconfigure with intent extras (step 3) or `adb reboot`. |
 | Launcher3 shows after a reboot | Check the Home role (`adb shell dumpsys role \| grep -A2 role.HOME`) and that the `SYSTEM_ALERT_WINDOW` app op is allowed (step 2); the boot receiver needs it to bring ShowRunner forward. |
@@ -275,3 +281,36 @@ reboot it registers from scratch. That works with `DEVICE_SHARED_SECRET` set (th
 but not on a server without one, where a claimed display can only re-register with its token.
 Keep the secret set until every display runs app 0.3 or later, which persists the token; the server
 logs a warning at startup when the secret is unset.
+
+## 6. After setup: turn network adb off
+
+Step 1 leaves adb listening on TCP 5555 across reboots with **Rooted debugging** on, which is more
+than the display needs day to day: installs are more reliable over USB anyway. Once the display is
+paired and showing a screen:
+
+1. Settings → System → Developer options → **Rooted debugging**: off.
+2. Stop the network listener and reboot:
+   ```sh
+   adb shell setprop persist.adb.tcp.port ''
+   adb reboot
+   ```
+3. To update the app later, plug in USB and run `scripts/install.sh --serial <usb-serial> …`. Expect to
+   accept the "Allow USB debugging?" dialog again if the computer has not connected for a while.
+
+Checked on the Echo Show (2026-12-13, LineageOS 18.1-20251108): `ro.adb.secure` is `1` and the
+display refused a computer whose key it had not approved (`adb devices` showed `unauthorized`, no
+shell), so an open port 5555 alone does not give a LAN client a shell. `persist.adb.tcp.port` was
+`5555`.
+
+Clearing the property was tested the same day: after the reboot `persist.adb.tcp.port` was empty,
+nothing listened on 5555 (`adb connect <device-ip>:5555` gave "Connection refused"), USB adb still
+worked and the kiosk came back on its own. To turn network adb back on, over USB:
+
+```sh
+adb shell setprop persist.adb.tcp.port 5555
+adb reboot
+```
+
+If you keep network adb on, do not approve an "Allow USB debugging?" prompt you did not cause: any
+LAN client can connect to the port and ask for one.
+
