@@ -193,7 +193,7 @@ jobs:
 
           \`\`\`sh
           scripts/install.sh --apk $apk --home        # then enter the server address on the display
-          # or preconfigure it: --server http://<server-lan-ip>:3000 [--secret \"\$DEVICE_SHARED_SECRET\"]
+          # or preconfigure it: --server http://<server-lan-ip>:3000 [--secret <DEVICE_SHARED_SECRET, only if the server sets one>]
           \`\`\`
 
           Signing certificate SHA-256: \`$cert_sha256\`"
