@@ -6,7 +6,7 @@
   /**
    * @typedef {{ type: string, screenId?: string | null, serverTime?: number }} KioskMessage
    * @typedef {{
-   *   deviceId: string, screenId: string | null, viewer: "device" | "admin" | "preview",
+   *   deviceId: string, screenId: string | null, viewer: "device" | "preview",
    *   refreshSeconds: number, serverTime: number,
    *   urls: { page: string, data: string, events: string, log: string },
    *   data: any

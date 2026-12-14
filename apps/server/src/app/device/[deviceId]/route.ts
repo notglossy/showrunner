@@ -6,7 +6,7 @@ import { designCss } from '@/lib/design/css';
 import { currentScreenOf } from '@/lib/devices/service';
 import { buildDataPayload } from '@/lib/providers/payload';
 import { deviceUrls, renderKioskDocument, renderPlainPage } from '@/lib/render/document';
-import { pairingScreen, unassignedScreen } from '@/lib/render/system-screens';
+import { deviceContent } from '@/lib/render/system-screens';
 
 // Live state on every request; never prerender.
 export const dynamic = 'force-dynamic';
@@ -32,21 +32,20 @@ export async function GET(req: NextRequest, { params }: RouteContext<'/device/[d
   }
 
   const { device } = viewer;
+  // A screen is arbitrary script. Served here to an admin it would run on the dashboard's origin
+  // with their session, so admins get the sandboxed view instead.
+  if (viewer.kind === 'admin')
+    return new Response(null, {
+      status: 303,
+      headers: {
+        location: `/devices/${encodeURIComponent(device.id)}/live`,
+        'cache-control': 'no-store',
+      },
+    });
+
   const screen = device.claimedAt ? currentScreenOf(device) : null;
   const data = await buildDataPayload(device, screen);
-
-  let title: string;
-  let body: string;
-  if (!device.claimedAt) {
-    title = 'Pairing';
-    body = pairingScreen(device.pairingCode ?? '------', device.id);
-  } else if (!screen) {
-    title = device.name ?? 'Unassigned';
-    body = unassignedScreen(device.name, device.id);
-  } else {
-    title = screen.name;
-    body = screen.html;
-  }
+  const { title, body } = deviceContent(device, screen);
 
   return html(
     renderKioskDocument({
@@ -55,7 +54,7 @@ export async function GET(req: NextRequest, { params }: RouteContext<'/device/[d
       boot: {
         deviceId: device.id,
         screenId: screen?.id ?? null,
-        viewer: viewer.kind,
+        viewer: 'device',
         refreshSeconds: screen?.dataRefreshSeconds ?? 60,
         serverTime: Date.now(),
         urls: deviceUrls(device.id),

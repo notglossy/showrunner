@@ -1,3 +1,5 @@
+import type { Device, Screen } from '@/lib/db/schema';
+
 import { escapeHtml } from './document';
 import { LOGO_SVG } from './logo';
 
@@ -72,4 +74,16 @@ export function unassignedScreen(name: string | null, deviceId: string): string 
     <p class="sys-hint sys-mono">Dashboard → Devices → ${display}<br>Pick a screen or playlist</p>
   </main>
 </div></div>`;
+}
+
+/** What a device shows right now: its screen, or the pairing or unassigned system screen. */
+export function deviceContent(
+  device: Device,
+  screen: Screen | null,
+): { title: string; body: string } {
+  if (!device.claimedAt)
+    return { title: 'Pairing', body: pairingScreen(device.pairingCode ?? '------', device.id) };
+  if (!screen)
+    return { title: device.name ?? 'Unassigned', body: unassignedScreen(device.name, device.id) };
+  return { title: screen.name, body: screen.html };
 }
