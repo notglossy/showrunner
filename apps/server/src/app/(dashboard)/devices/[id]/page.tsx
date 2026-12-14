@@ -49,11 +49,10 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
       <AutoRefresh seconds={10} />
       <PageHeader title={device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}>
         <Link
-          href={`/device/${device.id}`}
-          target="_blank"
+          href={`/devices/${device.id}/live`}
           className="text-subtle text-sm underline underline-offset-2"
         >
-          Open live page ↗
+          Open live view
         </Link>
       </PageHeader>
 

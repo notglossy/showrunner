@@ -9,10 +9,10 @@ export interface KioskBoot {
   deviceId: string;
   screenId: string | null;
   /**
-   * device: the kiosk itself. admin: owner viewing /device/:id in a browser.
-   * preview: dashboard editor iframe; no network (data arrives via postMessage).
+   * device: the kiosk itself.
+   * preview: sandboxed dashboard iframe (editor, live view); no network, data arrives via postMessage.
    */
-  viewer: 'device' | 'admin' | 'preview';
+  viewer: 'device' | 'preview';
   refreshSeconds: number;
   serverTime: number;
   urls: { page: string; data: string; events: string; log: string };

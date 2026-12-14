@@ -27,6 +27,7 @@ export function ScreenPreview({
   sampleData,
   designCss,
   onLogs,
+  live,
 }: {
   html: string;
   title: string;
@@ -34,12 +35,17 @@ export function ScreenPreview({
   /** Theme and downloaded-font CSS from the server (lib/design/css.ts), as a device would get it. */
   designCss: string;
   onLogs?: (logs: PreviewLog[]) => void;
+  /**
+   * Follow one device instead of offering sample data: `sampleData` is then that device's payload
+   * at page load, and fresh payloads are fetched from `dataUrl`.
+   */
+  live?: { dataUrl: string; refreshSeconds: number };
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
   const [srcDoc, setSrcDoc] = useState('');
-  const [source, setSource] = useState<'sample' | 'live'>('sample');
+  const [source, setSource] = useState<'sample' | 'live'>(live ? 'live' : 'sample');
   const [liveData, setLiveData] = useState<KioskDataPayload | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const logs = useRef<PreviewLog[]>([]);
@@ -110,12 +116,14 @@ export function ScreenPreview({
     pushData();
   }, [pushData]);
 
-  // Live data: fetch now and every minute while selected.
+  // Live data: fetch now and on an interval while selected.
+  const dataUrl = live?.dataUrl ?? '/api/preview/data';
+  const refreshMs = Math.max(5, live?.refreshSeconds ?? 60) * 1000;
   useEffect(() => {
     if (source !== 'live') return;
     let cancelled = false;
     const load = () =>
-      api<KioskDataPayload>('/api/preview/data')
+      api<KioskDataPayload>(dataUrl)
         .then((data) => {
           if (!cancelled) {
             setLiveData(data);
@@ -124,32 +132,36 @@ export function ScreenPreview({
         })
         .catch((err) => !cancelled && setLiveError(String(err.message ?? err)));
     const first = setTimeout(load, 0);
-    const id = setInterval(load, 60_000);
+    const id = setInterval(load, refreshMs);
     return () => {
       cancelled = true;
       clearTimeout(first);
       clearInterval(id);
     };
-  }, [source]);
+  }, [source, dataUrl, refreshMs]);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="text-subtle flex flex-wrap items-center gap-2 text-xs">
-        <span>Data:</span>
-        <Button
-          size="sm"
-          variant={source === 'sample' ? 'primary' : 'secondary'}
-          onClick={() => setSource('sample')}
-        >
-          Sample
-        </Button>
-        <Button
-          size="sm"
-          variant={source === 'live' ? 'primary' : 'secondary'}
-          onClick={() => setSource('live')}
-        >
-          Live
-        </Button>
+        {!live && (
+          <>
+            <span>Data:</span>
+            <Button
+              size="sm"
+              variant={source === 'sample' ? 'primary' : 'secondary'}
+              onClick={() => setSource('sample')}
+            >
+              Sample
+            </Button>
+            <Button
+              size="sm"
+              variant={source === 'live' ? 'primary' : 'secondary'}
+              onClick={() => setSource('live')}
+            >
+              Live
+            </Button>
+          </>
+        )}
         <Button size="sm" variant="ghost" onClick={() => setRenderKey((k) => k + 1)}>
           ↻ Reload
         </Button>

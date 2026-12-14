@@ -20,8 +20,9 @@ Codes: `bad_request` 400, `validation_failed` 400, `unauthorized` 401, `forbidde
 | **Device, registration** | Any one of: the device's current token (Bearer or cookie, see below); `X-Kiosk-Secret: <DEVICE_SHARED_SECRET>` when the server has that variable set; or, without a secret, the dashboard's **registration window** being open (Devices → "Add a display", 10 minutes, closes on claim). A claimed device id can only be re-registered with its token. `GET /api/health` reports the mode. |
 | **Device, everything else** | The per-device token returned by registration, as `Authorization: Bearer <token>` (native calls) **or** the cookie `showrunner_device=<deviceId>.<token>` set for the server origin (WebView page, data, SSE, log). Registering again rotates the token; the previous token keeps working for 10 minutes (covers HTTP stacks that silently retry the registration POST), and older ones stop working. |
 
-Per-device read endpoints (`/device/:id`, `data`, `events`) also accept an admin so the owner can
-preview a device in a browser. For non-admins an unknown device and a bad token both return 401.
+The per-device `data` and `events` endpoints also accept an admin, so the dashboard's live view can
+show a display's data. `/device/:id` never serves a screen to an admin (see below). For non-admins
+an unknown device and a bad token both return 401.
 
 ## Unauthenticated
 
@@ -75,6 +76,10 @@ Device token only (admins get 403). Body (all optional):
 HTML. Renders the pairing screen (unclaimed), a "no screen assigned" screen, or the current screen
 template with the kiosk runtime. 401 page if the token is missing/invalid, 404 page for admins
 viewing an unknown device.
+
+Only the display's own token gets the screen. An admin (session cookie or Bearer password) is
+redirected with `303` to the dashboard's sandboxed live view, `/devices/:id/live`: a screen is
+arbitrary script, and on this origin it would run with the admin's session.
 
 ### `GET /api/devices/:id/data`
 The `kiosk.data` payload (see `docs/screen-authoring.md` §6; formatted `time.*` fields are added by

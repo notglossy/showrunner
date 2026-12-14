@@ -114,8 +114,8 @@ Displays and screens:
 - [ ] **Open "Add a display" only while pairing.** Check the code against the one on the screen
       before claiming, and delete displays you do not recognise.
 - [ ] **Treat screens as code.** Read AI-generated and pasted screens before saving them. A screen
-      runs with that display's identity, and **Open live page** runs it in your browser with your
-      admin session: do not use it on a screen you have not read.
+      runs on the display with that display's identity. In the dashboard (editor preview and
+      **Open live view**) it runs in a sandbox that cannot use your admin session.
 - [ ] **Turn network adb off after setup**
       ([device-setup.md](device-setup.md#6-after-setup-turn-network-adb-off)).
 - [ ] **Install the signed release APK**, not a debug build. Debug builds have WebView DevTools
