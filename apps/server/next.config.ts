@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Baseline for every response. SAMEORIGIN rather than DENY: nothing frames these pages today
+        // (previews are srcdoc iframes, which this does not touch), but a dashboard page may one day.
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'same-origin' },
+        ],
+      },
+      {
         // The dashboard preview renders screens in a sandboxed (opaque-origin) iframe; fonts need CORS there.
         source: '/kiosk/fonts/:file*',
         headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }],

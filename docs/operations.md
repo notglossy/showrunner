@@ -75,6 +75,17 @@ installs:
   screen named "<name> (your edits)", and the displays and playlists that used it are moved to the
   copy. The built-in itself returns to the shipped template.
 
+One change after `v0.3.0-beta.7`:
+
+- **The server answers only to host names it expects.** IP addresses, `localhost`, single-word
+  names (`http://nas:3000`) and names ending in `.local`, `.lan` or `.home.arpa` work as before.
+  Any other name, for example `dashboard.example.com`, gets `421 Misdirected Request` until you
+  add it to `ALLOWED_HOSTS` in `.env` (comma-separated; `.example.com` allows every subdomain) and
+  restart. Check the address your displays use too (the server URL in the kiosk's setup screen or
+  `config.json`): a display on a refused name shows "Reconnecting". Set `ALLOWED_HOSTS` *before*
+  upgrading; it is ignored by older versions. A refused name is logged once in
+  `docker compose logs showrunner`.
+
 ## Recover
 
 | Situation | What to do |
@@ -84,6 +95,7 @@ installs:
 | "Too many failed attempts" at login | Ten wrong passwords within a minute pause password checks for 30 seconds, for everyone. Wait and try again; an already signed-in browser keeps working. |
 | Forgot the exit PIN | Remove it in dashboard → Settings, or send **Open exit menu** from the display's page. |
 | A claimed display shows "Reconnecting" with HTTP 401 | It lost its token (reinstall, or the server address changed). Delete it in the dashboard, open **Add a display**, and claim the new code. |
+| Browser shows "ShowRunner does not answer to this host name" (HTTP 421), or displays went to "Reconnecting" after an upgrade | The address in use is a DNS name the server does not expect. Add it to `ALLOWED_HOSTS` in `.env` and restart, or use the IP address. |
 | The server will not start | `docker compose logs showrunner` prints every invalid setting by name. |
 
 ## Hardening checklist
@@ -99,6 +111,9 @@ Server:
 - [ ] **Do not expose port 3000 to the internet.** No port forwarding and no public host. Docker
       publishes the port on every interface and bypasses most host firewalls; to bind one LAN
       address only, change the compose port mapping to `"192.168.x.y:3000:3000"`.
+- [ ] **List only your own names in `ALLOWED_HOSTS`.** The Host check is what stops a web page
+      from reaching the server by re-pointing its own domain at your LAN address (DNS rebinding).
+      Do not add a wildcard for a domain you do not control.
 - [ ] **For remote access use a VPN.** All traffic is plain HTTP, including the admin password. If
       you put a TLS reverse proxy in front instead, it must send `X-Forwarded-Proto: https` (the
       session cookie is then marked Secure), and displays need a publicly trusted certificate: the

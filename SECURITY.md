@@ -29,7 +29,8 @@ Do not include secrets, device tokens, or pairing codes in reports.
 - **The LAN.** The server speaks plain HTTP on port 3000 and is not meant to face the internet.
   The admin password, session cookie and device tokens cross the LAN unencrypted. Ten wrong
   passwords within a minute pause password checks for 30 seconds; that slows guessing, it does not
-  make a weak password safe.
+  make a weak password safe. Requests for a host name the server does not expect are refused, so
+  a web page cannot reach it by pointing its own domain at your LAN address.
 - **Screens are code.** A screen is HTML, CSS and JavaScript that you, an AI model or someone
   else's template wrote. In the dashboard, the editor preview and **Open live view** run it in a
   sandboxed frame without your session. On a display it runs with that display's identity: it can
