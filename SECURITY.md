@@ -31,11 +31,10 @@ Do not include secrets, device tokens, or pairing codes in reports.
   passwords within a minute pause password checks for 30 seconds; that slows guessing, it does not
   make a weak password safe.
 - **Screens are code.** A screen is HTML, CSS and JavaScript that you, an AI model or someone
-  else's template wrote. The editor preview runs it in a sandboxed frame without your session.
-  On a display it runs with that display's identity: it can read the data sent to the display
-  (including the weather location) and can make network requests. **Open live page** in the
-  dashboard runs it in your browser with your admin session. Read generated or pasted screens
-  before you assign them. The checks shown after AI generation are a lint, not a sandbox.
+  else's template wrote. In the dashboard, the editor preview and **Open live view** run it in a
+  sandboxed frame without your session. On a display it runs with that display's identity: it can
+  read the data sent to the display (including the weather location) and can make network
+  requests. Read generated or pasted screens before you assign them. The checks shown after AI generation are a lint, not a sandbox.
 - **adb on the display.** Device setup enables adb, and a host that adb has authorised controls
   the display completely. Turn network adb off after setup (`docs/device-setup.md`, step 6).
 
