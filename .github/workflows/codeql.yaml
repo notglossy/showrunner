@@ -51,6 +51,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # Reads the dependencies ci.yaml's android job saved on main; the reasons are there. Never
+          # saves: this build resolves fewer dependencies, and the first entry under a key is final.
+          cache: gradle
+          cache-dependency-path: |
+            apps/android/gradle/libs.versions.toml
+            apps/android/gradle/wrapper/gradle-wrapper.properties
+            apps/android/settings.gradle.kts
+          cache-path: ~/.gradle/caches/modules-2
+          cache-jdk: false
+          cache-read-only: true
       - if: matrix.build-mode == 'manual'
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       # Same SDK step as ci.yaml: the image ships platforms;android-37, only build-tools is pinned.

@@ -70,10 +70,24 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Reuses downloaded dependencies so a Maven Central rate limit (HTTP 429) rarely matters.
+      # Only pushes to main save, from this job because it resolves the most; PRs and codeql.yaml
+      # read that entry, so keep these inputs the same there (they make the key). The key leaves out
+      # app/build.gradle.kts, or every versionName bump would start from an empty cache. Only
+      # modules-2 (the downloads, ~280 MB) is stored, plus the Gradle wrapper (~150 MB): the rest of
+      # caches/ is build output, which would let Gradle skip the Kotlin compile CodeQL has to observe.
       - uses: actions/setup-java@1aa87b638dacaa70f1c903fa9ec9cbd91058e2ff # v5.2.0
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            apps/android/gradle/libs.versions.toml
+            apps/android/gradle/wrapper/gradle-wrapper.properties
+            apps/android/settings.gradle.kts
+          cache-path: ~/.gradle/caches/modules-2
+          cache-jdk: false
+          cache-read-only: ${{ github.event_name != 'push' }}
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       # Runner image already ships platforms;android-37 (compileSdk 37 built green before this line
       # existed); an explicit install of it fails on remote lookup. Only pin build-tools, with the
