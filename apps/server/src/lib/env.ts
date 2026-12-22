@@ -27,6 +27,11 @@ const EnvSchema = z.object({
       ),
     )
     .optional(),
+  /**
+   * Extra host names this server answers to, comma-separated (see lib/api/hosts.ts for what is
+   * allowed without it). Read by proxy.ts straight from process.env; listed here for the docs.
+   */
+  ALLOWED_HOSTS: z.string().optional(),
   DATABASE_PATH: z.string().min(1).default('./data/showrunner.db'),
   WEATHER_LAT: z.coerce.number().min(-90).max(90).default(34.0522),
   WEATHER_LON: z.coerce.number().min(-180).max(180).default(-118.2437),

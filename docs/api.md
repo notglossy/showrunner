@@ -12,6 +12,13 @@ Codes: `bad_request` 400, `validation_failed` 400, `unauthorized` 401, `forbidde
 `registration_closed` 403, `not_found` 404, `conflict` 409, `payload_too_large` 413,
 `rate_limited` 429, `internal_error` 500.
 
+Before any route runs, a request whose `Host` header, or any name in `X-Forwarded-Host`, is not an
+expected name gets a plain-text
+`421 Misdirected Request` (not the JSON shape above). Expected: IP literals, `localhost`,
+single-label names, names ending in `.local`, `.lan` or `.home.arpa`, and anything listed in
+`ALLOWED_HOSTS`. Every response carries `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: SAMEORIGIN` and `Referrer-Policy: same-origin`.
+
 ## Authentication
 
 | Caller | How |

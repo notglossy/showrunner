@@ -12,6 +12,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       # Optional since app 0.3: unset, displays register while "Add a display" is open in the dashboard.
       DEVICE_SHARED_SECRET: ${DEVICE_SHARED_SECRET:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
       WEATHER_LAT: ${WEATHER_LAT:-34.0522}
       WEATHER_LON: ${WEATHER_LON:--118.2437}
       WEATHER_UNITS: ${WEATHER_UNITS:-imperial}
