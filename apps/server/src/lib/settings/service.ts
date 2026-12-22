@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import type { UpdateSettingsRequest } from '@/lib/api/types';
 import { getDb } from '@/lib/db/client';
-import { devices, settings } from '@/lib/db/schema';
+import { type Device, devices, settings } from '@/lib/db/schema';
 import { type Env, env } from '@/lib/env';
 import { publish } from '@/lib/events/bus';
 import { clearProviderCache } from '@/lib/providers/cache';
@@ -41,6 +41,15 @@ export const hashKioskPin = (pin: string, salt: string) =>
 export function getKioskPinHash(): KioskPinHash | null {
   const row = getDb().select().from(settings).where(eq(settings.key, KIOSK_PIN_KEY)).get();
   return (row?.value as KioskPinHash | undefined) ?? null;
+}
+
+/**
+ * The `exitPin` part of a display's `kiosk` block. An unclaimed display is not trusted with the hash;
+ * the field is then left out rather than null, because the app reads null as "remove the PIN".
+ */
+export function kioskPinFor(device: Pick<Device, 'claimedAt'>): { exitPin?: KioskPinHash | null } {
+  const exitPin = getKioskPinHash();
+  return exitPin && !device.claimedAt ? {} : { exitPin };
 }
 
 function setKioskPin(pin: string | null) {

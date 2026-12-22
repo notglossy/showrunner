@@ -37,6 +37,12 @@ object KioskLogic {
     fun usableToken(storedServerUrl: String?, storedToken: String?, serverUrl: String): String? =
         storedToken?.takeIf { it.isNotBlank() && storedServerUrl == serverUrl }
 
+    /**
+     * `Set-Cookie` text for the WebView. HttpOnly: the value holds the device token, and a screen's
+     * script that could read it could register as this display from anywhere.
+     */
+    fun deviceCookie(name: String, value: String): String = "$name=$value; Path=/; HttpOnly; SameSite=Lax"
+
     /** Parses the JSON result of `evaluateJavascript("window.kiosk ? window.kiosk.screenId : null")`. */
     fun parseScreenId(jsResult: String?): String? =
         jsResult?.takeUnless { it == "null" || it.isBlank() }?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() }

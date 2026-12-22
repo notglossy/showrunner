@@ -16,9 +16,10 @@ Codes: `bad_request` 400, `validation_failed` 400, `unauthorized` 401, `forbidde
 
 | Caller | How |
 |---|---|
-| **Admin** | `showrunner_admin` session cookie from `POST /api/auth/login`, **or** `Authorization: Bearer <ADMIN_PASSWORD>`. Ten wrong passwords within a minute (login and Bearer together) lock password checks out for 30 seconds: `rate_limited` 429, for the right password too. A session cookie keeps working during a lockout. |
-| **Device, registration** | Any one of: the device's current token (Bearer or cookie, see below); `X-Kiosk-Secret: <DEVICE_SHARED_SECRET>` when the server has that variable set; or, without a secret, the dashboard's **registration window** being open (Devices → "Add a display", 10 minutes, closes on claim). A claimed device id can only be re-registered with its token. `GET /api/health` reports the mode. |
-| **Device, everything else** | The per-device token returned by registration, as `Authorization: Bearer <token>` (native calls) **or** the cookie `showrunner_device=<deviceId>.<token>` set for the server origin (WebView page, data, SSE, log). Registering again rotates the token; the previous token keeps working for 10 minutes (covers HTTP stacks that silently retry the registration POST), and older ones stop working. |
+| **Admin** | `showrunner_admin` session cookie from `POST /api/auth/login`, **or** `Authorization: Bearer <ADMIN_PASSWORD>`. Ten wrong passwords within a minute (login and Bearer together) lock password checks out for 30 seconds: `rate_limited` 429, for the right password too. A session cookie keeps working during a lockout. With the cookie, a write sent by a page on another origin (another port counts) gets 403 `forbidden`. |
+| **Device, registration** | Any one of: the device's current token as `Authorization: Bearer <token>` (the cookie is not accepted here); `X-Kiosk-Secret: <DEVICE_SHARED_SECRET>` when the server has that variable set; or, without a secret, the dashboard's **registration window** being open (Devices → "Add a display", 10 minutes, closes on claim). A claimed device id can only be re-registered with its token. `GET /api/health` reports the mode. |
+| **Device, heartbeat** | The per-device token as `Authorization: Bearer <token>` only. The cookie is not accepted: every screen's script can use it. |
+| **Device, everything else** | The per-device token returned by registration, as `Authorization: Bearer <token>` **or** the cookie `showrunner_device=<deviceId>.<token>` set for the server origin (WebView page, data, SSE, log). Registering again rotates the token; the previous token keeps working for 10 minutes (covers HTTP stacks that silently retry the registration POST), and older ones stop working. |
 
 The per-device `data` and `events` endpoints also accept an admin, so the dashboard's live view can
 show a display's data. `/device/:id` never serves a screen to an admin (see below). For non-admins
@@ -50,12 +51,13 @@ Gated as described under Authentication (token, shared secret, or open window). 
   "claimed": false, "name": null, "pairingCode": "3382FP", "pageUrl": "/device/3f2b…",
   "heartbeatIntervalSeconds": 30 }
 ```
-The shell should set `cookie` for the server origin, then load `pageUrl`. On any 401 from
+The shell should set `cookie` for the server origin as `HttpOnly` (its value contains the token, which
+page scripts must not read), then load `pageUrl`. On any 401 from
 heartbeat or the page, register again. Unclaimed devices keep
 their pairing code across re-registrations.
 
 ### `POST /api/devices/:id/heartbeat`
-Device token only (admins get 403). Body (all optional):
+Device token as a Bearer header only (admins get 403). Body (all optional):
 ```json
 { "battery": { "level": 100, "charging": true }, "wifi": { "rssi": -52, "ssid": "home", "linkSpeedMbps": 144 },
   "currentUrl": "http://…/device/3f2b…", "currentScreenId": "builtin-clock", "uptimeSeconds": 3600,
@@ -67,9 +69,10 @@ Device token only (admins get 403). Body (all optional):
   "eventsConnected": true, "heartbeatIntervalSeconds": 30,
   "kiosk": { "exitPin": { "salt": "…", "sha256": "…" }, "commands": ["openExitMenu"] } }
 ```
-`kiosk.exitPin` is `null` when no PIN is set. `kiosk.commands` are native commands queued from the dashboard
+`kiosk.exitPin` is `null` when no PIN is set, and left out for an unclaimed display when one is (the app
+then keeps the PIN it has). `kiosk.commands` are native commands queued from the dashboard
 (`openExitMenu`, `openSettings`, `exitStrictMode`); each is delivered once. Registration replies also include
-`kiosk.exitPin`.
+`kiosk.exitPin`, by the same rules.
 `eventsConnected` says whether the device's page currently has its SSE stream open.
 
 ### `GET /device/:id`

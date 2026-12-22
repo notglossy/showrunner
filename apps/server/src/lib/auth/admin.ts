@@ -1,8 +1,9 @@
-import { tooManyAttempts, unauthorized } from '@/lib/api/http';
+import { ApiError, tooManyAttempts, unauthorized } from '@/lib/api/http';
 import { env } from '@/lib/env';
 
 import { hmacSha256, safeEqual, sha256 } from './crypto';
 import { createAttemptLimiter } from './limiter';
+import { isSameOriginWrite } from './origin';
 
 export const ADMIN_COOKIE = 'showrunner_admin';
 export const ADMIN_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -102,13 +103,18 @@ export function isAdminRequest(req: Request, scope: PasswordScope = 'admin'): bo
 }
 
 /**
- * Throws 401 unless the admin session cookie or bearer password checks out, or 429 while Bearer
- * passwords are locked out after repeated failures.
+ * Throws 401 unless the admin session cookie or bearer password checks out, 403 when only the cookie
+ * vouches for a write that another origin sent, or 429 while Bearer passwords are locked out after
+ * repeated failures.
  */
 export function requireAdmin(req: Request): void {
-  if (verifyAdminSession(readCookie(req, ADMIN_COOKIE))) return;
+  const session = verifyAdminSession(readCookie(req, ADMIN_COOKIE));
+  if (session && isSameOriginWrite(req)) return;
   const bearer = bearerToken(req);
-  if (bearer === undefined) throw unauthorized();
+  if (bearer === undefined) {
+    if (session) throw new ApiError(403, 'forbidden', 'Request came from another origin');
+    throw unauthorized();
+  }
   const attempt = attemptAdminPassword(bearer);
   if (attempt.ok) return;
   if (attempt.retryAfterMs > 0) throw tooManyAttempts(attempt.retryAfterMs);
