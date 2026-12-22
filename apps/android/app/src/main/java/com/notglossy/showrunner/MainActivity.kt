@@ -279,7 +279,7 @@ class MainActivity : android.app.Activity() {
         ExitPin.update(this, reg.kiosk)
         val cookies = CookieManager.getInstance()
         cookies.setAcceptCookie(true)
-        cookies.setCookie(cfg.serverUrl, "${reg.cookieName}=${reg.cookieValue}; Path=/; SameSite=Lax") {
+        cookies.setCookie(cfg.serverUrl, KioskLogic.deviceCookie(reg.cookieName, reg.cookieValue)) {
             cookies.flush()
             loadPage(cfg.serverUrl + reg.pageUrl)
         }

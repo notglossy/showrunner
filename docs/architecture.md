@@ -70,8 +70,9 @@ sequenceDiagram
   can only re-register with its token. Registration returns a
   **per-device token** (rotated on every registration). Native calls such as heartbeat send it as a
   Bearer header. The shell also stores it as a cookie for the server origin via `CookieManager`, so
-  every WebView request (page, data, SSE, log) carries it; `EventSource` can't set headers. Details
-  are in [`api.md`](api.md).
+  every WebView request (page, data, SSE, log) carries it; `EventSource` can't set headers. The cookie is
+  HttpOnly and not accepted for registration or heartbeats, so a screen's script can't take over the
+  display's identity. Details are in [`api.md`](api.md).
 - **AI screens.** The editor sends a description (plus the current template when revising) to
   `POST /api/ai/generate-screen`, which streams a request to an OpenAI-compatible API with
   `screen-authoring.md` as the system prompt, validates the fragment, and does one repair turn if needed.

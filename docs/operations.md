@@ -114,10 +114,15 @@ Server:
 - [ ] **List only your own names in `ALLOWED_HOSTS`.** The Host check is what stops a web page
       from reaching the server by re-pointing its own domain at your LAN address (DNS rebinding).
       Do not add a wildcard for a domain you do not control.
+- [ ] **Give the dashboard its own host name or IP address** if the host runs services you do not
+      fully trust. Browsers send cookies to every port of a host, so those services receive your
+      admin session cookie.
 - [ ] **For remote access use a VPN.** All traffic is plain HTTP, including the admin password. If
       you put a TLS reverse proxy in front instead, it must send `X-Forwarded-Proto: https` (the
       session cookie is then marked Secure), and displays need a publicly trusted certificate: the
-      app does not trust private CAs.
+      app does not trust private CAs. A proxy must also pass the original `Host` or send
+      `X-Forwarded-Host`; otherwise the dashboard can refuse to save with "Request came from another
+      origin". Add the name it passes in `Host` to `ALLOWED_HOSTS`.
 - [ ] **Pin the image.** Set `SHOWRUNNER_VERSION` to a release tag, not `beta`, and upgrade when a
       release announces security fixes. Each release's notes print the image digest.
 - [ ] **Back up the data volume** (above) before every upgrade.
@@ -134,7 +139,8 @@ Displays and screens:
 - [ ] **Turn network adb off after setup**
       ([device-setup.md](device-setup.md#6-after-setup-turn-network-adb-off)).
 - [ ] **Install the signed release APK**, not a debug build. Debug builds have WebView DevTools
-      enabled.
+      enabled. Update the app along with the server: apps up to `0.3.0-beta.7` let a screen's script
+      read the display's token.
 - [ ] **Set an exit PIN if you use strict mode**, and treat it as a convenience lock: it has no
       attempt limit. Keep a computer that is authorised for adb on the device.
 - [ ] **Know where the shared secret lives.** With `install.sh --secret`, the secret sits in
