@@ -122,7 +122,9 @@ Server:
       session cookie is then marked Secure), and displays need a publicly trusted certificate: the
       app does not trust private CAs. A proxy must also pass the original `Host` or send
       `X-Forwarded-Host`; otherwise the dashboard can refuse to save with "Request came from another
-      origin". Add the name it passes in `Host` to `ALLOWED_HOSTS`.
+      origin". Names in both headers are checked, so add the public name to `ALLOWED_HOSTS`. A proxy
+      that rewrites `Host` and sends no `X-Forwarded-Host` hides the name the browser used, so the
+      server cannot detect DNS rebinding: make that proxy answer only to your own name.
 - [ ] **Pin the image.** Set `SHOWRUNNER_VERSION` to a release tag, not `beta`, and upgrade when a
       release announces security fixes. Each release's notes print the image digest.
 - [ ] **Back up the data volume** (above) before every upgrade.

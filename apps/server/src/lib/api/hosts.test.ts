@@ -95,4 +95,39 @@ describe('proxy', () => {
     vi.stubEnv('ALLOWED_HOSTS', 'dash.example.com');
     expect(call('dash.example.com').headers.get('x-middleware-next')).toBe('1');
   });
+
+  describe('behind a reverse proxy that rewrites Host', () => {
+    const via = (forwarded: string) =>
+      proxy(
+        new NextRequest('http://placeholder/api/auth/login', {
+          method: 'POST',
+          headers: { host: 'showrunner:3000', 'x-forwarded-host': forwarded },
+        }),
+      );
+
+    it('refuses a forwarded name that is not ours, wherever it is in the list', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      warn.mockClear();
+      for (const forwarded of [
+        'fwd.evil.example',
+        'nas, fwd.evil.example',
+        'fwd.evil.example, nas',
+      ])
+        expect(via(forwarded).status, forwarded).toBe(421);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]![0]).toContain('"fwd.evil.example"');
+    });
+
+    it('lets expected forwarded names through', () => {
+      vi.stubEnv('ALLOWED_HOSTS', 'dash.example.com');
+      for (const forwarded of ['dash.example.com', 'dash.example.com, showrunner:3000', 'nas', ''])
+        expect(via(forwarded).headers.get('x-middleware-next'), forwarded).toBe('1');
+    });
+
+    it('does not let an allowed forwarded name excuse an unexpected Host', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const headers = { host: 'evil.example', 'x-forwarded-host': 'nas' };
+      expect(proxy(new NextRequest('http://placeholder/', { headers })).status).toBe(421);
+    });
+  });
 });

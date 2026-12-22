@@ -6,15 +6,18 @@ import { hostnameOf, isAllowedHost, parseAllowedHosts } from '@/lib/api/hosts';
 const warned = new Set<string>();
 
 /**
- * Runs before every request (pages, API, /device, /kiosk and static files): refuses a Host header
- * that does not name this server, which is what a DNS-rebinding page arrives with.
+ * Runs before every request (pages, API, /device, /kiosk and static files): refuses a request that
+ * does not name this server, which is what a DNS-rebinding page arrives with. A reverse proxy may
+ * rewrite Host and pass the browser's name in X-Forwarded-Host, so every name in either must be ours.
  */
 export function proxy(request: NextRequest) {
-  const header = request.headers.get('host');
-  if (isAllowedHost(header, parseAllowedHosts(process.env.ALLOWED_HOSTS)))
-    return NextResponse.next();
+  const allowed = parseAllowedHosts(process.env.ALLOWED_HOSTS);
+  const forwarded = request.headers.get('x-forwarded-host');
+  const names = [request.headers.get('host'), ...(forwarded ? forwarded.split(',') : [])];
+  const refused = names.findIndex((value) => !isAllowedHost(value, allowed));
+  if (refused === -1) return NextResponse.next();
 
-  const name = hostnameOf(header) ?? '(missing or malformed)';
+  const name = hostnameOf(names[refused]) ?? '(missing or malformed)';
   if (warned.size < 50 && !warned.has(name)) {
     warned.add(name);
     console.warn(
