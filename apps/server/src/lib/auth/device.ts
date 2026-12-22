@@ -23,14 +23,15 @@ export function requireSharedSecret(req: Request): void {
 
 /**
  * Gate for `POST /api/devices/register`, in order:
- *  1. A device presenting its current (or grace-period previous) token may always re-register.
+ *  1. A device presenting its current (or grace-period previous) token as a Bearer header may always
+ *     re-register. The cookie does not count: any screen's script could use it to mint a token.
  *  2. With DEVICE_SHARED_SECRET set, the header is required and sufficient (managed fleets).
  *  3. Otherwise a claimed device id needs its token (nobody else may take over a claimed display),
  *     and a new or still-unclaimed device needs the dashboard's registration window to be open.
  */
 export function authorizeRegistration(req: Request, deviceId: string): void {
   const device = getDb().select().from(devices).where(eq(devices.id, deviceId)).get();
-  if (device && presentsDeviceToken(req, device)) return;
+  if (device && matchesDeviceToken(device, bearerTokens(req))) return;
   if (env().DEVICE_SHARED_SECRET) {
     requireSharedSecret(req);
     return;
@@ -50,10 +51,15 @@ export function authorizeRegistration(req: Request, deviceId: string): void {
 /** Cookie value set by the Android shell for the server origin: `<deviceId>.<token>`. */
 export const deviceCookieValue = (deviceId: string, token: string) => `${deviceId}.${token}`;
 
-function presentedTokens(req: Request, deviceId: string): string[] {
-  const tokens: string[] = [];
+/** The Bearer token only: what the app itself sends, and a page's script never has. */
+function bearerTokens(req: Request): string[] {
   const bearer = bearerToken(req);
-  if (bearer) tokens.push(bearer);
+  return bearer ? [bearer] : [];
+}
+
+/** Bearer token plus the cookie the WebView attaches to every request its page makes. */
+function presentedTokens(req: Request, deviceId: string): string[] {
+  const tokens = bearerTokens(req);
   const cookie = readCookie(req, DEVICE_COOKIE);
   if (cookie) {
     const dot = cookie.indexOf('.');
@@ -62,11 +68,11 @@ function presentedTokens(req: Request, deviceId: string): string[] {
   return tokens;
 }
 
-/** Whether the request carries the device's current token, or its previous one within the grace period. */
-function presentsDeviceToken(req: Request, device: Device): boolean {
+/** Whether any of `tokens` is the device's current token, or its previous one within the grace period. */
+function matchesDeviceToken(device: Device, tokens: string[]): boolean {
   const previousValid =
     device.previousTokenHash && (device.previousTokenExpiresAt?.getTime() ?? 0) > Date.now();
-  for (const token of presentedTokens(req, device.id)) {
+  for (const token of tokens) {
     const hash = sha256(token);
     if (safeEqual(hash, device.tokenHash)) return true;
     if (previousValid && safeEqual(hash, device.previousTokenHash!)) return true;
@@ -82,7 +88,8 @@ export type Viewer = { kind: 'device'; device: Device } | { kind: 'admin'; devic
  */
 export function requireDeviceOrAdmin(req: Request, deviceId: string): Viewer {
   const device = getDb().select().from(devices).where(eq(devices.id, deviceId)).get();
-  if (device && presentsDeviceToken(req, device)) return { kind: 'device', device };
+  if (device && matchesDeviceToken(device, presentedTokens(req, device.id)))
+    return { kind: 'device', device };
   if (isAdminRequest(req, 'device')) {
     if (!device) throw notFound('Device');
     return { kind: 'admin', device };
@@ -96,4 +103,15 @@ export function requireDevice(req: Request, deviceId: string): Device {
   if (viewer.kind !== 'device')
     throw new ApiError(403, 'forbidden', 'Only the device itself may call this endpoint');
   return viewer.device;
+}
+
+/**
+ * Like requireDevice but only for the app's own calls: the token must be a Bearer header, because
+ * the cookie also vouches for whatever script the current screen runs.
+ */
+export function requireDeviceApp(req: Request, deviceId: string): Device {
+  const device = requireDevice(req, deviceId);
+  if (!matchesDeviceToken(device, bearerTokens(req)))
+    throw unauthorized('This endpoint needs the device token as a Bearer header');
+  return device;
 }

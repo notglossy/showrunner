@@ -30,11 +30,16 @@ Do not include secrets, device tokens, or pairing codes in reports.
   The admin password, session cookie and device tokens cross the LAN unencrypted. Ten wrong
   passwords within a minute pause password checks for 30 seconds; that slows guessing, it does not
   make a weak password safe.
+- **Other services on the same host name.** Browsers do not separate cookies by port, so a service at
+  `http://nas:8096` receives the session cookie of a dashboard at `http://nas:3000`. Its pages cannot make
+  changes through your session (cross-origin writes are refused), but the service itself could reuse the
+  cookie. Give ShowRunner its own host name or IP address if you do not trust everything on that host.
 - **Screens are code.** A screen is HTML, CSS and JavaScript that you, an AI model or someone
   else's template wrote. In the dashboard, the editor preview and **Open live view** run it in a
   sandboxed frame without your session. On a display it runs with that display's identity: it can
   read the data sent to the display (including the weather location) and can make network
-  requests. Read generated or pasted screens before you assign them. The checks shown after AI generation are a lint, not a sandbox.
+  requests. It cannot read the display's token or register as it, so that access ends when you remove
+  the screen. Read generated or pasted screens before you assign them. The checks shown after AI generation are a lint, not a sandbox.
 - **adb on the display.** Device setup enables adb, and a host that adb has authorised controls
   the display completely. Turn network adb off after setup (`docs/device-setup.md`, step 6).
 

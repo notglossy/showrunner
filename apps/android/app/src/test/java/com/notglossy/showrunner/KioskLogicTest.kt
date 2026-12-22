@@ -30,6 +30,14 @@ class KioskLogicTest {
     }
 
     @Test
+    fun `the device cookie is hidden from page scripts`() {
+        assertEquals(
+            "showrunner_device=id.tok; Path=/; HttpOnly; SameSite=Lax",
+            KioskLogic.deviceCookie("showrunner_device", "id.tok"),
+        )
+    }
+
+    @Test
     fun `setup proceeds through an open window, waits on a closed one, and asks for the secret otherwise`() {
         assertEquals(KioskLogic.SetupDecision.PROCEED, KioskLogic.setupDecision("window", true, secretEntered = false))
         assertEquals(KioskLogic.SetupDecision.REGISTRATION_CLOSED, KioskLogic.setupDecision("window", false, secretEntered = false))

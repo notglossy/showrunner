@@ -4,7 +4,7 @@ import { RegisterDeviceRequestSchema } from '@/lib/api/schemas';
 import { authorizeRegistration, DEVICE_COOKIE, deviceCookieValue } from '@/lib/auth/device';
 import { HEARTBEAT_INTERVAL_SECONDS, registerDevice } from '@/lib/devices/service';
 import { deviceUrls } from '@/lib/render/document';
-import { getKioskPinHash } from '@/lib/settings/service';
+import { kioskPinFor } from '@/lib/settings/service';
 
 /**
  * Device-facing. Gated by `authorizeRegistration` (device token, shared secret, or the dashboard's
@@ -23,6 +23,6 @@ export const POST = route(async (req) => {
     pairingCode: device.pairingCode,
     pageUrl: deviceUrls(device.id).page,
     heartbeatIntervalSeconds: HEARTBEAT_INTERVAL_SECONDS,
-    kiosk: { exitPin: getKioskPinHash() },
+    kiosk: kioskPinFor(device),
   });
 });
