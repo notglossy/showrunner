@@ -1,6 +1,6 @@
 # ShowRunner
 
-Self-hosted dashboard kiosk for a rooted Echo Show 8 (2nd gen) running LineageOS 18.1 / Android 11.
+Self-hosted dashboard kiosk for a rooted Echo Show 8 (1st gen, 2019, `crown`) running LineageOS 18.1 / Android 11.
 A thin Android WebView shell displays whatever a Next.js server on the LAN tells it to.
 Single owner, open source (MIT). Never commit secrets.
 
@@ -54,7 +54,8 @@ scripts/        install.sh (build + install the APK)
   generation. Keep it precise and complete when data fields change; `lib/ai/validate.ts` enforces its rules.
 - **AI generation** uses any OpenAI-compatible API (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`; OpenRouter by default).
   Output always lands in the editor for review; nothing is saved automatically.
-- Target browser is **AOSP WebView 139** (Chromium 139). Anything Chromium 139 supports is fine.
+- Target browser is **AOSP WebView 139 or newer** (Chromium 139 is the floor; the current ROM ships 146). Anything
+  Chromium 139 supports is fine.
 
 ### Server (`apps/server/src`)
 

@@ -4,7 +4,7 @@ Self-hosted dashboard kiosk for rooted Amazon Echo Show 8 devices running Androi
 app shows one full-screen WebView; a Next.js server on your LAN decides what every screen shows,
 so you can design screens in a browser and never touch the device again.
 
-Currently built for one household: a single admin user, a single shared device secret. Only the Echo Show 8 (2nd gen, LineageOS 18.1 / Android 11) is tested.
+Currently built for one household: a single admin user, a single shared device secret. Only the Echo Show 8 (1st gen, 2019, codename `crown`; LineageOS 18.1 / Android 11) is tested.
 
 <p align="center"><img src="docs/images/showcase.png" width="75%" alt="An Echo Show 8 running ShowRunner: a large clock, date and greeting on black beside a violet panel with the current temperature, conditions and a three-day forecast."></p>
 
