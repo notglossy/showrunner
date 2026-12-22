@@ -1,23 +1,28 @@
-# Device setup — Echo Show 8 (2nd gen, "crown")
+# Device setup — Echo Show 8 (1st gen, 2019, "crown")
 
 Everything that has to be done on or to the device lives here. If it isn't written down
 here, it isn't part of the setup.
 
 ## Known device facts
 
-Collected 2026-09-13 from the development unit.
+Collected 2026-09-13 from the development unit; ROM, WebView, security and timeout rows rechecked 2026-12-22.
+
+This is the **1st gen** Echo Show 8 (2019, model C7H6N3, MediaTek MT8163). The 2nd gen (2021) is a different
+device, codename `athena`; the `crown` ROM does not support it. Check yours with
+`adb shell getprop ro.product.device` → `crown`.
 
 | Item | Value | How to check |
 |---|---|---|
-| ROM | LineageOS 18.1 UNOFFICIAL `crown`, Android 11 (API 30), `userdebug` | `adb shell getprop ro.lineage.version` |
+| ROM | LineageOS `18.1-20261101-UNOFFICIAL-crown` (v0.7), Android 11 (API 30), `userdebug` | `adb shell getprop ro.lineage.version` |
 | Screen | 1280x800 physical, density 213 | `adb shell wm size; adb shell wm density` |
-| WebView | `com.android.webview` **139.0.7258.143** (AOSP, not Google's) | `adb shell dumpsys webviewupdate` |
+| WebView | `com.android.webview` **146.0.7680.153** (AOSP, not Google's); ROM v0.2 had 139.0.7258.143 | `adb shell dumpsys webviewupdate` |
+| Security | Patch level 2024-02-05 (same in v0.2 and v0.7); SELinux permissive, so keep nothing sensitive on it | `adb shell getprop ro.build.version.security_patch; adb shell getenforce` |
 | Google Play Services | Not assumed / not used | — |
 | Accounts | 0 (required for `dpm set-device-owner`) | `adb shell dumpsys account \| head` |
 | Device owner | none | `adb shell dumpsys device_policy \| grep -i owner` |
 | Root | No `su`; "Rooted debugging" (`adb root`) available in Developer options | `adb root` |
 | Launchers installed | Nova (`com.teslacoilsw.launcher`), Launcher3 | `adb shell pm list packages \| grep launcher` |
-| Screen timeout | 60s, stay-awake off | `adb shell settings get system screen_off_timeout` |
+| Screen timeout | 60s, stay-awake off before setup; 30 min, stay-awake on with the kiosk installed | `adb shell settings get system screen_off_timeout; adb shell settings get global stay_on_while_plugged_in` |
 
 Notes:
 - `dpm list-owners` does **not** exist on Android 11; use `dumpsys device_policy`.
@@ -274,6 +279,7 @@ screens (JavaScript) can't trigger them.
 | Launcher3 shows after a reboot | Check the Home role (`adb shell dumpsys role \| grep -A2 role.HOME`) and that the `SYSTEM_ALERT_WINDOW` app op is allowed (step 2); the boot receiver needs it to bring ShowRunner forward. |
 | Can't get out of the kiosk | Hold the top-left corner 3 s. Forgot the PIN? Remove it in dashboard → Settings, or use the dashboard's Open exit menu command. |
 | Moving to a new server | Exit menu → **Change server…**, or `adb shell am start -n com.notglossy.showrunner/.MainActivity --es serverUrl http://<new-server>:3000 --es sharedSecret <secret>`, then claim the new pairing code in that server's dashboard. Extras outrank an older `config.json`, but a config file pushed *later* wins, so update or delete the file too if you keep using it. |
+| `adb connect` says "No route to host" but the port is open (`nc -z <device-ip> 5555` succeeds) | Seen on macOS: the running adb server could not reach the Echo while a fresh one could. Use a second server: `adb -P 5038 connect <device-ip>:5555`, then `adb -P 5038 …` for every command. |
 | Screen stays awake after uninstalling | `adb shell settings put global stay_on_while_plugged_in 0` |
 
 **Known limitation, app 0.2 and older:** the app keeps its device token in memory only, so after a
@@ -283,6 +289,14 @@ Keep the secret set until every display runs app 0.3 or later, which persists th
 logs a warning at startup when the secret is unset.
 
 ## 6. After setup: turn network adb off
+
+> **ROM v0.3 and later (2026-04-18 onwards): clearing the property below is not enough.** The ROM now offers
+> adb over the network whenever USB debugging is on. On v0.7, `/vendor/etc/init/hw/init.mt8163.rc` sets
+> `service.adb.tcp.port` to 5555 at startup whatever `persist.adb.tcp.port` says. Turning **USB debugging** off
+> in Developer options should close the port (and stops USB adb too), but this has not been tested. Reboot and
+> check from another computer: `nc -z <device-ip> 5555` must fail.
+
+The rest of this section was written for and tested on ROM v0.2.
 
 Step 1 leaves adb listening on TCP 5555 across reboots with **Rooted debugging** on, which is more
 than the display needs day to day: installs are more reliable over USB anyway. Once the display is
@@ -314,3 +328,52 @@ adb reboot
 If you keep network adb on, do not approve an "Allow USB debugging?" prompt you did not cause: any
 LAN client can connect to the port and ask for one.
 
+## 7. Update LineageOS
+
+ROM builds are published at <https://github.com/amazon-oss/releases/releases> (tags `lineage-18.1-crown-v*`); the
+changelog is in the
+[XDA ROM thread](https://xdaforums.com/t/rom-unofficial-11-crown-lineageos-18-1-for-the-amazon-echo-show-8-2019.4766709/).
+Its update notes say to install over the existing system **without wiping**. As of 2026-12-22 there
+is no newer Android version for this device.
+
+Done on the Echo on 2026-12-22, from v0.2 to v0.7 with TWRP 3.2.3-0 (built 2025-11-04). ShowRunner, its pairing, the
+Home role and the app ops all survived. Use USB, and don't unplug the Echo while it is being written.
+
+1. **Download** the `crown` ZIP and compare `shasum -a 256 <rom>.zip` with the hash on the release page.
+2. **Back up.** `adb reboot recovery` starts TWRP. Unmount data, then copy the partitions the update writes
+   (`system`, `boot`) and `userdata`:
+   ```sh
+   adb shell 'umount /sdcard; umount /data; umount /cache; grep mmcblk /proc/mounts'   # should print nothing
+   for part in boot system userdata; do
+     adb exec-out "dd if=/dev/block/platform/soc/by-name/$part bs=1048576 2>/dev/null | gzip -1" > $part.img.gz
+     gzip -t $part.img.gz && gzip -dc $part.img.gz | wc -c          # must equal the size printed next
+     adb shell "blockdev --getsize64 /dev/block/platform/soc/by-name/$part"
+   done
+   ```
+   About 1.5 GB in total. `userdata` contains the device token and saved Wi-Fi passwords: keep it private. TWRP's
+   `adb shell` always exits 0, so check the output, not the exit code.
+3. **Install:**
+   ```sh
+   adb shell twrp sideload        # keep this running; in a second terminal:
+   adb sideload <rom>.zip         # took about 3.5 minutes
+   adb shell 'grep -E "script succeeded|Updater process|E[0-9]{4}:" /tmp/recovery.log'   # want RC=0
+   adb reboot
+   ```
+   `adb sideload` can stop at about 47% and still be a success; the log decides.
+4. **Check:** `ro.lineage.version` is the new build, the kiosk is in front, and `adb shell dumpsys webviewupdate` shows
+   WebView 139 or newer. If USB adb does not come back, try network adb: it was up first here.
+
+**`amonet` (the unlock and TWRP package) was not updated.** v0.7 booted with the older unlock. The ROM thread asks for
+the latest TWRP, but the `amonet` ZIP rewrites the preloader, LK and TEE partitions, and a failure there can brick the
+Echo permanently. The ROM ZIP writes only `system` and `boot`. Read the
+[unlock thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-8-1st-gen-2019-crown.4766687/)
+before deciding to update it.
+
+What changed for ShowRunner between v0.2 and v0.7 (from the changelog; not measured here):
+
+- **Microphones:** better recording quality, and Settings → Sound → **Microphone processing**: Voice (default, echo and
+  noise cancellation), Far-field (all microphones, for wake words and speech recognition) or Off (raw).
+- **Bluetooth address:** now the device's own instead of one shared by every unit, so paired devices need pairing again.
+- **Brightness:** the light sensor reports correct values and the lowest level matches Fire OS. Recheck tuned settings.
+- **Reliability:** fixes for Wi-Fi disconnects, audio failing after 2-3 days, and rare hangs during boot.
+- **Ethernet and USB audio** work through the micro-USB port.
