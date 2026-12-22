@@ -43,6 +43,9 @@ jobs:
         with:
           fetch-depth: 0 # versionCode is the commit count
 
+      # No Gradle cache on purpose: cached jars include the build plugins, which run with the signing
+      # key in reach, and any workflow on main can write that cache. If Maven Central answers 429,
+      # re-run the failed job.
       - uses: actions/setup-java@1aa87b638dacaa70f1c903fa9ec9cbd91058e2ff # v5.2.0
         with:
           distribution: temurin
