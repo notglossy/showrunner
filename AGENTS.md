@@ -33,7 +33,7 @@ cd apps/android && ./gradlew lintDebug assembleDebug testDebugUnitTest
 
 ```
 apps/server/    Next.js 16 App Router, TS strict, Tailwind 4, SQLite via Drizzle, Zod
-apps/android/   Kotlin kiosk shell (AGP 9.4 built-in Kotlin, Gradle 9.7.1), app id com.notglossy.showrunner
+apps/android/   Kotlin kiosk shell (AGP 9.5 built-in Kotlin, Gradle 9.9.4), app id com.notglossy.showrunner
 docs/           architecture.md, api.md, device-setup.md, screen-authoring.md, glossary.md
 examples/       copies of the seed screen templates (a test keeps them in sync)
 scripts/        install.sh (build + install the APK)
