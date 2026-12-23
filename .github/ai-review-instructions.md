@@ -13,9 +13,10 @@ changes the code it describes so that the decision no longer holds; if it does, 
   and do not ask for hand edits to the lock file. Prompt and config changes belong in the shared repository; this
   file holds ShowRunner's own notes. A PR that changes the `.md` must also recompile the lock file.
 - **Inference goes to OpenRouter (BYOK), not Copilot.** `COPILOT_PROVIDER_BASE_URL` is a literal so gh-aw adds
-  `openrouter.ai` to the firewall allow-list for both the review and the threat-detection step. No Copilot
-  subscription, `COPILOT_GITHUB_TOKEN` or `copilot-requests` permission is involved; the compiler skips the
-  Copilot token in BYOK mode. The model comes from the `AI_MODEL` repository variable, with a default in the `.md`.
+  `openrouter.ai` to the review's firewall allow-list; the threat-detection step reaches it only through gh-aw's API
+  proxy, so its own allow-list is empty. No Copilot subscription, `COPILOT_GITHUB_TOKEN` or `copilot-requests`
+  permission is involved; the compiler skips the Copilot token in BYOK mode. The model comes from the `AI_MODEL`
+  repository variable, with a default in the `.md`.
 - **API key isolation.** `AI_API_KEY` is only ever `COPILOT_PROVIDER_API_KEY` in `engine.env`, which strict mode
   allows. The generated step passes `--exclude-env COPILOT_PROVIDER_API_KEY` to the sandbox, so the key lives in the
   AWF API proxy sidecar and the agent container sees a dummy key. Do not ask for extra masking or key handling.
@@ -28,12 +29,10 @@ changes the code it describes so that the decision no longer holds; if it does, 
   self-hosted runner in this workflow, so runner-hardening findings do not apply.
 - **Review history.** The prompt tells the agent to read the PR's existing review comments and not re-raise
   answered findings. There is no separate digest step to harden.
-- **Instructions file read from the PR head, base version wins when it changes.** This file is pulled in with
-  `{{#runtime-import? ...}}` from the checked-out PR at run time, and a missing file is skipped rather than failing
-  the run. When a PR edits this file, the shared prompt's "Repository instructions" section tells the agent to
-  follow the base version instead and review the edit as a change. That guards against a PR rewriting its own
-  review rules by accident or through injected text; it is not a security boundary, since same-repo authors can
-  also edit `pr-review.md`, whose prompt body is read from the PR at run time too.
+- **Prompt and instructions are read from the PR's base commit.** gh-aw 1.5 loads this file and the prompt body in
+  `pr-review.md` from the base branch (`{{#runtime-import? ...}}`; a missing file is skipped), so edits take effect
+  once merged and a PR cannot rewrite its own review rules through them. The compiled `pr-review.lock.yml` still runs
+  from the PR, so this is not a security boundary against same-repo authors.
 
 ### Android shell (`apps/android`)
 
