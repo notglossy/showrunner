@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -19,15 +20,31 @@ export function ClaimDevice({
   const [code, setCode] = useState(pairingCode ?? '');
   const [name, setName] = useState(defaultName ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
+    setAddedId(null);
     try {
-      await api('/api/devices/claim', { method: 'POST', body: { pairingCode: code, name } });
+      const res = await api<{ device: { id: string } }>('/api/devices/claim', {
+        method: 'POST',
+        body: { pairingCode: code, name },
+      });
+      if (pairingCode !== undefined) {
+        // Prefilled forms unmount once the claimed detail renders; keep the button disabled until then.
+        router.push(`/devices/${res.device.id}`);
+        router.refresh();
+        return;
+      }
+      setCode(pairingCode ?? '');
+      setName(defaultName ?? '');
+      setAddedId(res.device.id);
       router.refresh();
+      setPending(false);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.detail : String(err));
       setPending(false);
@@ -58,7 +75,19 @@ export function ClaimDevice({
           {pending ? 'Claiming…' : 'Claim'}
         </Button>
       </div>
-      <ErrorText>{error}</ErrorText>
+      {addedId && (
+        <p role="status" className="text-sm">
+          Display added —{' '}
+          <Link className="underline underline-offset-2" href={`/devices/${addedId}`}>
+            View display
+          </Link>
+        </p>
+      )}
+      {error && (
+        <div role="alert">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
     </form>
   );
 }

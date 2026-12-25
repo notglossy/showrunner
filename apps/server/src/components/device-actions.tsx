@@ -41,7 +41,9 @@ export function DeviceCommands({
           ? 'Queued. The display picks it up with its next heartbeat (within about 30 seconds).'
           : delivered > 0
             ? `Sent ${command.type} to ${delivered} connection${delivered === 1 ? '' : 's'}.`
-            : "Sent, but the display isn't connected right now.",
+            : command.type === 'navigate'
+              ? "Not delivered: the display isn't connected right now. The navigate request may still be saved as the desired screen."
+              : "Not delivered: the display isn't connected right now.",
       );
       router.refresh();
     } catch (err) {
@@ -100,7 +102,9 @@ export function DeviceCommands({
         Kiosk commands run on the display itself. The exit menu opens without asking for the PIN
         when sent from here.
       </p>
-      {message && <p className="text-ink text-sm">{message}</p>}
+      <p role="status" className="text-ink text-sm empty:hidden">
+        {message}
+      </p>
       <ErrorText>{error}</ErrorText>
     </div>
   );

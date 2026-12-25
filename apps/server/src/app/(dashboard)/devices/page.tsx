@@ -4,7 +4,7 @@ import { AssignmentSelect } from '@/components/assignment-select';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { ClaimDevice } from '@/components/claim-device';
 import { DeleteDevice } from '@/components/device-actions';
-import { DeviceStatus } from '@/components/device-status';
+import { DeviceStatus, lastReportedScreenText } from '@/components/device-status';
 import { RegistrationWindow } from '@/components/registration-window';
 import { TimeAgo } from '@/components/time-ago';
 import { Card, Empty, PageHeader } from '@/components/ui';
@@ -83,8 +83,8 @@ export default async function DevicesPage() {
                   <th className="pr-3 pb-2 font-normal">Name</th>
                   <th className="pr-3 pb-2 font-normal">Status</th>
                   <th className="pr-3 pb-2 font-normal">Last seen</th>
-                  <th className="pr-3 pb-2 font-normal">Showing</th>
-                  <th className="w-64 pr-3 pb-2 font-normal">Assigned</th>
+                  <th className="pr-3 pb-2 font-normal">Requested / reported</th>
+                  <th className="w-64 pr-3 pb-2 font-normal">Assigned content</th>
                   <th className="pb-2">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -108,8 +108,19 @@ export default async function DevicesPage() {
                     <td className="text-subtle py-2.5 pr-3">
                       <TimeAgo iso={d.lastSeenAt} />
                     </td>
-                    <td className="text-ink py-2.5 pr-3">
-                      {d.currentScreenId ? (screenName.get(d.currentScreenId) ?? '—') : '—'}
+                    <td className="py-2.5 pr-3 text-xs">
+                      <div>
+                        <span className="text-subtle">Requested:</span>{' '}
+                        <span className="text-ink">
+                          {d.currentScreenId
+                            ? (screenName.get(d.currentScreenId) ?? d.currentScreenId)
+                            : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-subtle">Last reported:</span>{' '}
+                        <span className="text-ink">{lastReportedScreenText(d, screenName)}</span>
+                      </div>
                     </td>
                     <td className="py-2.5 pr-3">
                       <AssignmentSelect

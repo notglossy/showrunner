@@ -6,7 +6,7 @@ import { AutoRefresh } from '@/components/auto-refresh';
 import { ClaimDevice } from '@/components/claim-device';
 import { DeleteDevice, DeviceCommands, RenameDevice } from '@/components/device-actions';
 import { DeviceLogs } from '@/components/device-logs';
-import { DeviceStatus } from '@/components/device-status';
+import { DeviceStatus, lastReportedScreenText } from '@/components/device-status';
 import { TimeAgo } from '@/components/time-ago';
 import { Card, PageHeader } from '@/components/ui';
 import { requireAdminPage } from '@/lib/auth/session';
@@ -40,6 +40,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
   const hide = getHideBuiltinScreens();
   const playlists = listPlaylists().map(({ id, name }) => ({ id, name }));
   const screenNames = Object.fromEntries(allScreens.map((s) => [s.id, s.name]));
+  const screenNameMap = new Map(allScreens.map((s) => [s.id, s.name]));
   const playlist =
     device.assignment.type === 'playlist' ? getPlaylistOr404(device.assignment.playlistId) : null;
   const { battery, wifi, uptimeSeconds, kioskMode, isDefaultHome } = device.status;
@@ -48,11 +49,12 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
     <>
       <AutoRefresh seconds={10} />
       <PageHeader title={device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}>
+        <DeviceStatus device={device} />
         <Link
           href={`/devices/${device.id}/live`}
-          className="text-subtle text-sm underline underline-offset-2"
+          className="text-subtle ml-3 text-sm underline underline-offset-2"
         >
-          Open live view
+          Preview display
         </Link>
       </PageHeader>
 
@@ -66,10 +68,13 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               <Row label="Last heartbeat">
                 <TimeAgo iso={device.lastSeenAt} />
               </Row>
-              <Row label="Showing">
+              <Row label="Requested screen">
                 {device.currentScreenId
                   ? (screenNames[device.currentScreenId] ?? device.currentScreenId)
                   : '—'}
+              </Row>
+              <Row label="Last reported screen">
+                {lastReportedScreenText(device, screenNameMap)}
               </Row>
               {playlist && (
                 <Row label="Playlist">
@@ -112,7 +117,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               <Row label="Android / app">
                 {device.androidVersion} / {device.appVersion}
               </Row>
-              <Row label="Screen">
+              <Row label="Resolution">
                 {device.screenWidth}×{device.screenHeight}
               </Row>
               <Row label="Registered">
@@ -128,7 +133,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
         <div className="flex flex-col gap-6 lg:col-span-2">
           {device.claimed ? (
             <>
-              <Card title="Assignment">
+              <Card title="Assigned content">
                 <AssignmentSelect
                   deviceId={device.id}
                   assignment={device.assignment}

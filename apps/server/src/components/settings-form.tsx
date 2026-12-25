@@ -6,26 +6,20 @@ import { useMemo, useState } from 'react';
 import type { UpdateSettingsRequest } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
 import type { KioskDataPayload } from '@/lib/providers/payload';
+import {
+  buildSettingsPatch,
+  createSettingsDraft,
+  editSettingsDraft,
+  rebaseSettingsDraft,
+  resetSettingsField,
+  type SettingsDraft,
+  type SettingsFormValues,
+} from '@/lib/settings/form';
 import type { GeocodeResult } from '@/lib/settings/geocode';
 import type { KioskSettings, SettingsOverrides } from '@/lib/settings/service';
 
+import { useDraftNavigationGuard } from './draft-navigation';
 import { Button, Card, ErrorText, Field, inputBase, inputClass } from './ui';
-
-type Form = {
-  weatherLatitude: string;
-  weatherLongitude: string;
-  weatherUnits: 'imperial' | 'metric';
-  weatherLocationName: string;
-  timezone: string;
-};
-
-const toForm = (s: KioskSettings): Form => ({
-  weatherLatitude: String(s.weatherLatitude),
-  weatherLongitude: String(s.weatherLongitude),
-  weatherUnits: s.weatherUnits,
-  weatherLocationName: s.weatherLocationName ?? '',
-  timezone: s.timezone,
-});
 
 export function SettingsForm({
   effective,
@@ -37,7 +31,8 @@ export function SettingsForm({
   overrides: SettingsOverrides;
 }) {
   const router = useRouter();
-  const [form, setForm] = useState<Form>(() => toForm(effective));
+  const [draft, setDraft] = useState(() => createSettingsDraft(effective));
+  const [saved, setSaved] = useState(() => effective);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +40,16 @@ export function SettingsForm({
   const [pending, setPending] = useState(false);
   const [check, setCheck] = useState<string | null>(null);
   const timezones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
+  const patchBody = useMemo(
+    () => buildSettingsPatch(draft, saved, defaults),
+    [draft, saved, defaults],
+  );
+  const dirty = Object.keys(patchBody).length > 0;
+  useDraftNavigationGuard(dirty);
+  const form = draft.form;
 
-  const set = (patch: Partial<Form>) => {
-    setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<SettingsFormValues>) => {
+    setDraft((d) => editSettingsDraft(d, patch));
     setNotice(null);
   };
 
@@ -77,18 +79,26 @@ export function SettingsForm({
     );
   }
 
-  async function patch(body: UpdateSettingsRequest, message: string) {
+  async function patch(
+    body: UpdateSettingsRequest,
+    submittedDraft: SettingsDraft,
+    message: string,
+  ) {
+    if (pending) return;
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       const next = await api<{ effective: KioskSettings }>('/api/settings', {
         method: 'PATCH',
         body,
       });
-      setForm(toForm(next.effective));
+      setDraft((current) => rebaseSettingsDraft(current, submittedDraft, next.effective));
+      setSaved(next.effective);
       setNotice(message);
       router.refresh();
     } catch (err) {
+      // Keep the draft and staged resets so the owner can fix or retry a failed save.
       setError(err instanceof ApiClientError ? err.detail : String(err));
     } finally {
       setPending(false);
@@ -97,21 +107,12 @@ export function SettingsForm({
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    const values: KioskSettings = {
-      weatherLatitude: Number(form.weatherLatitude),
-      weatherLongitude: Number(form.weatherLongitude),
-      weatherUnits: form.weatherUnits,
-      weatherLocationName: form.weatherLocationName.trim() || null,
-      timezone: form.timezone,
-    };
-    // A value equal to its environment default is stored as "no override", so it keeps following the env.
-    const body = Object.fromEntries(
-      (Object.keys(values) as (keyof KioskSettings)[]).map((key) => [
-        key,
-        values[key] === defaults[key] ? null : values[key],
-      ]),
-    ) as UpdateSettingsRequest;
-    void patch(body, 'Saved. Connected displays are refreshing their data.');
+    if (pending) return;
+    if (!dirty) {
+      setNotice('No changes to save.');
+      return;
+    }
+    void patch(patchBody, draft, 'Saved. Connected displays are refreshing their data.');
   }
 
   async function checkWeather() {
@@ -129,19 +130,31 @@ export function SettingsForm({
     }
   }
 
-  const overridden = (key: keyof KioskSettings) => key in overrides;
-  const resetButton = (key: keyof KioskSettings, label: string) =>
-    overridden(key) ? (
+  const resetField = (key: keyof KioskSettings, label: string) => {
+    setDraft((d) => resetSettingsField(d, defaults, key));
+    setError(null);
+    setNotice(
+      `${label} set to the default (${String(defaults[key] ?? 'none')}) in draft. Click Save settings to apply.`,
+    );
+  };
+
+  // Rendered outside Field so the button never sits inside Field's wrapping <label>.
+  const defaultHint = (key: keyof KioskSettings, label: string) => {
+    if (draft.resetKeys.has(key)) {
+      return <span className="text-subtle text-xs">Will reset to default on save</span>;
+    }
+    return key in overrides ? (
       <button
         type="button"
         className="text-subtle text-xs underline underline-offset-2"
-        onClick={() => patch({ [key]: null }, `${label} reset to the default.`)}
+        onClick={() => resetField(key, label)}
       >
         Reset to default ({String(defaults[key] ?? 'none')})
       </button>
     ) : (
       <span className="text-subtle text-xs">Default from environment</span>
     );
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -181,72 +194,94 @@ export function SettingsForm({
               )}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Latitude" hint={resetButton('weatherLatitude', 'Latitude')}>
-                <input
-                  className={inputClass}
-                  type="number"
-                  step="any"
-                  min={-90}
-                  max={90}
-                  value={form.weatherLatitude}
-                  onChange={(e) => set({ weatherLatitude: e.target.value })}
-                  required
-                />
-              </Field>
-              <Field label="Longitude" hint={resetButton('weatherLongitude', 'Longitude')}>
-                <input
-                  className={inputClass}
-                  type="number"
-                  step="any"
-                  min={-180}
-                  max={180}
-                  value={form.weatherLongitude}
-                  onChange={(e) => set({ weatherLongitude: e.target.value })}
-                  required
-                />
-              </Field>
-              <Field
-                label="Location name (shown on screens as weather.location.name)"
-                hint={resetButton('weatherLocationName', 'Location name')}
-                className="sm:col-span-2"
-              >
-                <input
-                  className={inputClass}
-                  value={form.weatherLocationName}
-                  maxLength={100}
-                  onChange={(e) => set({ weatherLocationName: e.target.value })}
-                />
-              </Field>
+              <div className="flex flex-col gap-2">
+                <Field label="Latitude">
+                  <input
+                    className={inputClass}
+                    type="number"
+                    step="any"
+                    min={-90}
+                    max={90}
+                    value={form.weatherLatitude}
+                    onChange={(e) => set({ weatherLatitude: e.target.value })}
+                    aria-describedby="weather-latitude-hint"
+                    required
+                  />
+                </Field>
+                <div id="weather-latitude-hint">{defaultHint('weatherLatitude', 'Latitude')}</div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Field label="Longitude">
+                  <input
+                    className={inputClass}
+                    type="number"
+                    step="any"
+                    min={-180}
+                    max={180}
+                    value={form.weatherLongitude}
+                    onChange={(e) => set({ weatherLongitude: e.target.value })}
+                    aria-describedby="weather-longitude-hint"
+                    required
+                  />
+                </Field>
+                <div id="weather-longitude-hint">
+                  {defaultHint('weatherLongitude', 'Longitude')}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <Field label="Location name (shown on screens as weather.location.name)">
+                  <input
+                    className={inputClass}
+                    value={form.weatherLocationName}
+                    maxLength={100}
+                    onChange={(e) => set({ weatherLocationName: e.target.value })}
+                    aria-describedby="weather-location-name-hint"
+                  />
+                </Field>
+                <div id="weather-location-name-hint">
+                  {defaultHint('weatherLocationName', 'Location name')}
+                </div>
+              </div>
             </div>
           </div>
         </Card>
 
         <Card title="Units and time">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Units" hint={resetButton('weatherUnits', 'Units')}>
-              <select
-                className={inputClass}
-                value={form.weatherUnits}
-                onChange={(e) => set({ weatherUnits: e.target.value as Form['weatherUnits'] })}
-              >
-                <option value="imperial">Imperial (°F, mph, in)</option>
-                <option value="metric">Metric (°C, km/h, mm)</option>
-              </select>
-            </Field>
-            <Field label="Timezone" hint={resetButton('timezone', 'Timezone')}>
-              <input
-                className={inputClass}
-                list="timezones"
-                value={form.timezone}
-                onChange={(e) => set({ timezone: e.target.value })}
-                required
-              />
-              <datalist id="timezones">
-                {timezones.map((tz) => (
-                  <option key={tz} value={tz} />
-                ))}
-              </datalist>
-            </Field>
+            <div className="flex flex-col gap-2">
+              <Field label="Units">
+                <select
+                  className={inputClass}
+                  value={form.weatherUnits}
+                  onChange={(e) =>
+                    set({ weatherUnits: e.target.value as SettingsFormValues['weatherUnits'] })
+                  }
+                  aria-describedby="weather-units-hint"
+                >
+                  <option value="imperial">Imperial (°F, mph, in)</option>
+                  <option value="metric">Metric (°C, km/h, mm)</option>
+                </select>
+              </Field>
+              <div id="weather-units-hint">{defaultHint('weatherUnits', 'Units')}</div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Field label="Timezone">
+                <input
+                  className={inputClass}
+                  list="timezones"
+                  value={form.timezone}
+                  onChange={(e) => set({ timezone: e.target.value })}
+                  aria-describedby="timezone-hint"
+                  required
+                />
+                <datalist id="timezones">
+                  {timezones.map((tz) => (
+                    <option key={tz} value={tz} />
+                  ))}
+                </datalist>
+              </Field>
+              <div id="timezone-hint">{defaultHint('timezone', 'Timezone')}</div>
+            </div>
           </div>
         </Card>
 

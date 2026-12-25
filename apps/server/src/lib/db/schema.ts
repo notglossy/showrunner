@@ -15,6 +15,8 @@ export interface DeviceStatus {
   battery?: { level: number; charging: boolean } | null;
   wifi?: { rssi: number; ssid?: string | null; linkSpeedMbps?: number | null } | null;
   currentUrl?: string | null;
+  /** Screen reported by the latest heartbeat; omitted when it sent none, null when it reported no screen. */
+  reportedScreenId?: string | null;
   uptimeSeconds?: number | null;
   appVersion?: string | null;
   kioskMode?: 'launcher' | 'strict' | 'immersive' | null;

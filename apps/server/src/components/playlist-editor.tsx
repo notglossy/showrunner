@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { api, ApiClientError } from '@/lib/client/api';
@@ -9,7 +8,13 @@ import { duration } from '@/lib/client/format';
 import type { PlaylistView } from '@/lib/playlists/service';
 
 import type { Option } from './assignment-select';
+import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
 import { Badge, Button, Card, Empty, ErrorText, Field, inputBase, inputClass } from './ui';
+import {
+  consumeCreatedHandoff,
+  createdHandoffKey,
+  useCreatedEditorRouting,
+} from './use-created-editor';
 
 interface Item {
   key: number;
@@ -17,9 +22,19 @@ interface Item {
   dwellSeconds: number;
 }
 
+interface PlaylistSnapshot {
+  name: string;
+  items: { screenId: string; dwellSeconds: number }[];
+}
+
 let nextKey = 1;
 const toItems = (items: { screenId: string; dwellSeconds: number }[]): Item[] =>
   items.map((i) => ({ key: nextKey++, screenId: i.screenId, dwellSeconds: i.dwellSeconds }));
+
+const toSnapshot = (name: string, items: Item[]): PlaylistSnapshot => ({
+  name,
+  items: items.map(({ screenId, dwellSeconds }) => ({ screenId, dwellSeconds })),
+});
 
 export function PlaylistEditor({
   playlist,
@@ -31,8 +46,16 @@ export function PlaylistEditor({
   devices: { id: string; name: string | null }[];
 }) {
   const router = useRouter();
-  const [name, setName] = useState(playlist?.name ?? '');
-  const [items, setItems] = useState<Item[]>(() => toItems(playlist?.items ?? []));
+  const pathname = usePathname();
+  const [initialHandoff] = useState(() =>
+    playlist?.id
+      ? consumeCreatedHandoff<PlaylistSnapshot>(createdHandoffKey('/playlists', playlist.id))
+      : undefined,
+  );
+  const [name, setName] = useState(initialHandoff?.name ?? playlist?.name ?? '');
+  const [items, setItems] = useState<Item[]>(() =>
+    toItems(initialHandoff?.items ?? playlist?.items ?? []),
+  );
   const [savedJson, setSavedJson] = useState(() =>
     JSON.stringify({
       name: playlist?.name ?? '',
@@ -42,12 +65,19 @@ export function PlaylistEditor({
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const routing = useCreatedEditorRouting<PlaylistSnapshot>({
+    initialId: playlist?.id ?? null,
+    editBasePath: '/playlists',
+    pathname,
+    router,
+    readHandoff: () => toSnapshot(name, items),
+  });
+  const { recordId } = routing;
 
-  const body = {
-    name,
-    items: items.map(({ screenId, dwellSeconds }) => ({ screenId, dwellSeconds })),
-  };
+  const body = toSnapshot(name, items);
   const dirty = JSON.stringify(body) !== savedJson;
+  useDraftNavigationGuard(dirty);
   const total = items.reduce(
     (s, i) => s + (Number.isFinite(i.dwellSeconds) ? i.dwellSeconds : 0),
     0,
@@ -64,21 +94,31 @@ export function PlaylistEditor({
     });
 
   async function save() {
+    const targetId = recordId;
     setPending(true);
     setError(null);
+    setJustSaved(false);
+    const sent = toSnapshot(name, items);
+    const snapshotJson = JSON.stringify(sent);
     try {
-      if (playlist) {
-        await api(`/api/playlists/${playlist.id}`, { method: 'PATCH', body });
-        setSavedJson(JSON.stringify(body));
-        router.refresh();
+      if (targetId) {
+        await api(`/api/playlists/${targetId}`, { method: 'PATCH', body: sent });
+        // Edits made while the request was in flight remain dirty against this snapshot.
+        setSavedJson(snapshotJson);
+        setJustSaved(true);
+        routing.completeSave({ id: targetId, isCreate: false, sent });
       } else {
         const { playlist: created } = await api<{ playlist: PlaylistView }>('/api/playlists', {
           method: 'POST',
-          body,
+          body: sent,
         });
-        router.replace(`/playlists/${created.id}`);
+        // Rebase onto the created playlist; edits made while POST was pending stay dirty.
+        setSavedJson(snapshotJson);
+        setJustSaved(true);
+        routing.completeSave({ id: created.id, isCreate: true, sent });
       }
     } catch (err) {
+      setJustSaved(false);
       setError(err instanceof ApiClientError ? err.detail : String(err));
     } finally {
       setPending(false);
@@ -87,14 +127,14 @@ export function PlaylistEditor({
 
   async function remove() {
     if (
-      !playlist ||
+      !recordId ||
       !window.confirm(
-        `Delete playlist "${playlist.name}"? Devices using it will show nothing until reassigned.`,
+        `Delete playlist "${name}"? Devices using it will show nothing until reassigned.`,
       )
     )
       return;
     try {
-      await api(`/api/playlists/${playlist.id}`, { method: 'DELETE' });
+      await api(`/api/playlists/${recordId}`, { method: 'DELETE' });
       router.push('/playlists');
       router.refresh();
     } catch (err) {
@@ -110,13 +150,29 @@ export function PlaylistEditor({
             <input
               className={inputClass}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setJustSaved(false);
+              }}
               required
             />
           </Field>
-          {dirty && <Badge tone="amber">Unsaved</Badge>}
+          <span role="status" aria-live="polite" className="flex items-center gap-2">
+            {pending ? (
+              <Badge tone="blue">Saving…</Badge>
+            ) : (
+              <>
+                {routing.deferred && <Badge tone="green">Created</Badge>}
+                {dirty ? (
+                  <Badge tone="amber">Unsaved changes</Badge>
+                ) : justSaved ? (
+                  <Badge tone="green">Saved</Badge>
+                ) : null}
+              </>
+            )}
+          </span>
           <Button variant="primary" onClick={save} disabled={pending || !dirty || !name.trim()}>
-            {pending ? 'Saving…' : playlist ? 'Save' : 'Create playlist'}
+            {pending ? 'Saving…' : recordId ? 'Save' : 'Create playlist'}
           </Button>
         </div>
         <ErrorText>{error}</ErrorText>
@@ -198,7 +254,7 @@ export function PlaylistEditor({
         </Card>
       </div>
 
-      {playlist && (
+      {recordId && (
         <div className="flex flex-col gap-4">
           <Card title="Assigned to">
             {devices.length === 0 ? (
@@ -209,9 +265,9 @@ export function PlaylistEditor({
               <ul className="flex flex-col gap-1 text-sm">
                 {devices.map((d) => (
                   <li key={d.id}>
-                    <Link className="underline underline-offset-2" href={`/devices/${d.id}`}>
+                    <DraftLink className="underline underline-offset-2" href={`/devices/${d.id}`}>
                       {d.name ?? d.id}
-                    </Link>
+                    </DraftLink>
                   </li>
                 ))}
               </ul>
