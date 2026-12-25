@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -12,6 +11,7 @@ import { isReadOnlyScreen } from '@/lib/screens/read-only';
 
 import { AiPanel, type AiResult } from './ai-panel';
 import { CodeEditor } from './code-editor';
+import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
 import { type PreviewLog, ScreenPreview } from './screen-preview';
 import { Badge, Button, Card, ErrorText, Field, inputClass } from './ui';
 
@@ -46,6 +46,7 @@ export function ScreenEditor({
   const [draft, setDraft] = useState(screen);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [previewLogs, setPreviewLogs] = useState<PreviewLog[]>([]);
   /** html before each AI change, newest last, for undo. */
   const [aiHistory, setAiHistory] = useState<string[]>([]);
@@ -58,14 +59,12 @@ export function ScreenEditor({
     draft.html !== saved.html ||
     draft.dataRefreshSeconds !== saved.dataRefreshSeconds;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useDraftNavigationGuard(dirty);
 
-  const setHtml = useCallback((html: string) => setDraft((d) => ({ ...d, html })), []);
+  const setHtml = useCallback((html: string) => {
+    setDraft((d) => ({ ...d, html }));
+    setJustSaved(false);
+  }, []);
 
   // Latest html, readable from async callbacks (an AI result can arrive after further edits).
   const htmlRef = useRef(draft.html);
@@ -78,6 +77,7 @@ export function ScreenEditor({
     setAiHistory((h) => [...h, before].slice(-20));
     setDraft((d) => ({ ...d, html: result.html }));
     setAiPrompt(result.instruction);
+    setJustSaved(false);
   }, []);
 
   function undoAi() {
@@ -85,11 +85,13 @@ export function ScreenEditor({
     if (previous === undefined) return;
     setAiHistory(aiHistory.slice(0, -1));
     setDraft((d) => ({ ...d, html: previous }));
+    setJustSaved(false);
   }
 
   async function save() {
     setPending(true);
     setError(null);
+    setJustSaved(false);
     const body = {
       name: draft.name,
       description: draft.description,
@@ -103,14 +105,19 @@ export function ScreenEditor({
           method: 'PATCH',
           body,
         });
-        const next = {
+        // Compare against what was sent so edits made during the save stay unsaved.
+        setSaved({
           ...draft,
           source: updated.source,
           generationPrompt: updated.generationPrompt,
-        };
-        setSaved(next);
-        setDraft(next);
-        setAiPrompt(null);
+        });
+        setDraft((d) => ({
+          ...d,
+          source: updated.source,
+          generationPrompt: updated.generationPrompt,
+        }));
+        setAiPrompt((p) => (p === aiPrompt ? null : p));
+        setJustSaved(true);
         router.refresh();
       } else {
         const { screen: created } = await api<{ screen: Screen }>('/api/screens', {
@@ -118,9 +125,11 @@ export function ScreenEditor({
           body,
         });
         setSaved({ ...draft, id: created.id });
+        setJustSaved(true);
         router.replace(`/screens/${created.id}`);
       }
     } catch (err) {
+      setJustSaved(false);
       setError(err instanceof ApiClientError ? err.detail : String(err));
     } finally {
       setPending(false);
@@ -164,7 +173,10 @@ export function ScreenEditor({
           <input
             className={inputClass}
             value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            onChange={(e) => {
+              setDraft({ ...draft, name: e.target.value });
+              setJustSaved(false);
+            }}
             required
             disabled={readOnly}
           />
@@ -173,7 +185,10 @@ export function ScreenEditor({
           <input
             className={inputClass}
             value={draft.description}
-            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            onChange={(e) => {
+              setDraft({ ...draft, description: e.target.value });
+              setJustSaved(false);
+            }}
             disabled={readOnly}
           />
         </Field>
@@ -184,7 +199,10 @@ export function ScreenEditor({
             min={5}
             max={3600}
             value={draft.dataRefreshSeconds}
-            onChange={(e) => setDraft({ ...draft, dataRefreshSeconds: Number(e.target.value) })}
+            onChange={(e) => {
+              setDraft({ ...draft, dataRefreshSeconds: Number(e.target.value) });
+              setJustSaved(false);
+            }}
             disabled={readOnly}
           />
         </Field>
@@ -195,7 +213,15 @@ export function ScreenEditor({
             </Button>
           ) : (
             <>
-              {dirty && <Badge tone="amber">Unsaved</Badge>}
+              <span role="status" aria-live="polite">
+                {pending ? (
+                  <Badge tone="blue">Saving…</Badge>
+                ) : dirty ? (
+                  <Badge tone="amber">Unsaved changes</Badge>
+                ) : justSaved ? (
+                  <Badge tone="green">Saved</Badge>
+                ) : null}
+              </span>
               {draft.id && (
                 <Button onClick={duplicate} disabled={pending}>
                   Duplicate
@@ -276,17 +302,20 @@ export function ScreenEditor({
                   {usage.devices.map((d) => (
                     <li key={d.id}>
                       Device{' '}
-                      <Link className="underline underline-offset-2" href={`/devices/${d.id}`}>
+                      <DraftLink className="underline underline-offset-2" href={`/devices/${d.id}`}>
                         {d.name ?? d.id}
-                      </Link>
+                      </DraftLink>
                     </li>
                   ))}
                   {usage.playlists.map((p) => (
                     <li key={p.id}>
                       Playlist{' '}
-                      <Link className="underline underline-offset-2" href={`/playlists/${p.id}`}>
+                      <DraftLink
+                        className="underline underline-offset-2"
+                        href={`/playlists/${p.id}`}
+                      >
                         {p.name}
-                      </Link>
+                      </DraftLink>
                     </li>
                   ))}
                 </ul>

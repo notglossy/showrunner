@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -9,6 +8,7 @@ import { duration } from '@/lib/client/format';
 import type { PlaylistView } from '@/lib/playlists/service';
 
 import type { Option } from './assignment-select';
+import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
 import { Badge, Button, Card, Empty, ErrorText, Field, inputBase, inputClass } from './ui';
 
 interface Item {
@@ -42,12 +42,14 @@ export function PlaylistEditor({
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
 
   const body = {
     name,
     items: items.map(({ screenId, dwellSeconds }) => ({ screenId, dwellSeconds })),
   };
   const dirty = JSON.stringify(body) !== savedJson;
+  useDraftNavigationGuard(dirty);
   const total = items.reduce(
     (s, i) => s + (Number.isFinite(i.dwellSeconds) ? i.dwellSeconds : 0),
     0,
@@ -66,19 +68,26 @@ export function PlaylistEditor({
   async function save() {
     setPending(true);
     setError(null);
+    setJustSaved(false);
+    const snapshotJson = JSON.stringify(body);
     try {
       if (playlist) {
         await api(`/api/playlists/${playlist.id}`, { method: 'PATCH', body });
-        setSavedJson(JSON.stringify(body));
+        // Edits made while the request was in flight remain dirty against this snapshot.
+        setSavedJson(snapshotJson);
+        setJustSaved(true);
         router.refresh();
       } else {
         const { playlist: created } = await api<{ playlist: PlaylistView }>('/api/playlists', {
           method: 'POST',
           body,
         });
+        setSavedJson(snapshotJson);
+        setJustSaved(true);
         router.replace(`/playlists/${created.id}`);
       }
     } catch (err) {
+      setJustSaved(false);
       setError(err instanceof ApiClientError ? err.detail : String(err));
     } finally {
       setPending(false);
@@ -110,11 +119,22 @@ export function PlaylistEditor({
             <input
               className={inputClass}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setJustSaved(false);
+              }}
               required
             />
           </Field>
-          {dirty && <Badge tone="amber">Unsaved</Badge>}
+          <span role="status" aria-live="polite">
+            {pending ? (
+              <Badge tone="blue">Saving…</Badge>
+            ) : dirty ? (
+              <Badge tone="amber">Unsaved changes</Badge>
+            ) : justSaved ? (
+              <Badge tone="green">Saved</Badge>
+            ) : null}
+          </span>
           <Button variant="primary" onClick={save} disabled={pending || !dirty || !name.trim()}>
             {pending ? 'Saving…' : playlist ? 'Save' : 'Create playlist'}
           </Button>
@@ -209,9 +229,9 @@ export function PlaylistEditor({
               <ul className="flex flex-col gap-1 text-sm">
                 {devices.map((d) => (
                   <li key={d.id}>
-                    <Link className="underline underline-offset-2" href={`/devices/${d.id}`}>
+                    <DraftLink className="underline underline-offset-2" href={`/devices/${d.id}`}>
                       {d.name ?? d.id}
-                    </Link>
+                    </DraftLink>
                   </li>
                 ))}
               </ul>

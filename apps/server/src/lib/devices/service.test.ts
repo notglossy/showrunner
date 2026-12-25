@@ -258,6 +258,48 @@ describe('heartbeat + logs', () => {
     expect(updated.lastIp).toBe('10.0.0.2');
   });
 
+  it('replaces the reported screen on each heartbeat and keeps omission distinct from null', () => {
+    const { device } = reg();
+    const a = screen('Reported A');
+    const b = screen('Reported B');
+
+    const first = recordHeartbeat(device, { currentScreenId: a.id }, null);
+    expect(first.status.reportedScreenId).toBe(a.id);
+    expect(toDeviceView(first).currentScreenId).toBeNull();
+
+    const second = recordHeartbeat(first, { currentScreenId: b.id }, null);
+    expect(second.status.reportedScreenId).toBe(b.id);
+
+    const omitted = recordHeartbeat(second, {}, null);
+    expect(omitted.status).not.toHaveProperty('reportedScreenId');
+    expect(toDeviceView(omitted).status.reportedScreenId).toBeUndefined();
+
+    const explicitNull = recordHeartbeat(omitted, { currentScreenId: null }, null);
+    expect(explicitNull.status).toHaveProperty('reportedScreenId', null);
+    expect(toDeviceView(explicitNull).status.reportedScreenId).toBeNull();
+  });
+
+  it('updates desired screen on offline navigate without changing or inventing the last report', () => {
+    const { device } = reg();
+    const claimed = claimDevice({ pairingCode: device.pairingCode!, name: 'Kitchen' });
+    const reported = screen('Reported offline');
+    const next = screen('Desired offline');
+    const seen = recordHeartbeat(claimed, { currentScreenId: reported.id }, null);
+
+    expect(sendCommand(seen, { type: 'navigate', screenId: next.id })).toEqual({ delivered: 0 });
+    const after = getDeviceOr404(device.id);
+    expect(toDeviceView(after).currentScreenId).toBe(next.id);
+    expect(after.status.reportedScreenId).toBe(reported.id);
+
+    const legacy = recordHeartbeat(after, {}, null);
+    expect(sendCommand(legacy, { type: 'navigate', screenId: reported.id })).toEqual({
+      delivered: 0,
+    });
+    const afterLegacy = getDeviceOr404(device.id);
+    expect(afterLegacy.currentScreenId).toBe(reported.id);
+    expect(afterLegacy.status).not.toHaveProperty('reportedScreenId');
+  });
+
   it('stores logs newest first, paginates, and rate-limits bursts', () => {
     const { device } = reg();
     const accepted = Array.from({ length: 65 }, (_, i) =>

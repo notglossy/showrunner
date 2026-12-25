@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { DraftLink, useDraftNavigation } from '@/components/draft-navigation';
 import { Logo } from '@/components/logo';
 import { api } from '@/lib/client/api';
 
@@ -21,6 +21,7 @@ const LINKS = [
 export function Nav({ version }: { version?: string }) {
   const pathname = usePathname();
   const router = useRouter();
+  const guardNavigation = useDraftNavigation();
   // Phones only: the links sit behind a menu button. From md up the sidebar always shows them.
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -30,7 +31,9 @@ export function Nav({ version }: { version?: string }) {
     if (!open) return;
     firstLinkRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // Leave Escape to an open modal (e.g. the discard prompt) so it neither closes the menu nor steals focus.
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]'))
+        return;
       setOpen(false);
       toggleRef.current?.focus();
     };
@@ -38,21 +41,23 @@ export function Nav({ version }: { version?: string }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  async function logout() {
-    await api('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
-    router.refresh();
+  function logout() {
+    guardNavigation(async () => {
+      await api('/api/auth/logout', { method: 'POST' });
+      router.push('/login');
+      router.refresh();
+    });
   }
   return (
     <header className="bg-ink text-steel shrink-0 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:gap-10 md:px-6 md:py-8">
       <div className="flex h-14 items-center justify-between px-4 md:h-auto md:px-0">
-        <Link
+        <DraftLink
           href="/devices"
-          onClick={() => setOpen(false)}
+          onNavigate={() => setOpen(false)}
           className="focus-visible:outline-signal-tint flex"
         >
           <Logo tone="dark" className="h-4.75 w-auto md:h-6" />
-        </Link>
+        </DraftLink>
         <button
           ref={toggleRef}
           type="button"
@@ -79,18 +84,18 @@ export function Nav({ version }: { version?: string }) {
           {LINKS.map((link, i) => {
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
-              <Link
+              <DraftLink
                 key={link.href}
                 ref={i === 0 ? firstLinkRef : undefined}
                 href={link.href}
-                onClick={() => setOpen(false)}
+                onNavigate={() => setOpen(false)}
                 aria-current={active ? 'page' : undefined}
                 className={`label-mono focus-visible:outline-signal-tint flex gap-3 rounded p-3 ${active ? 'bg-signal text-white' : 'text-steel hover:bg-gunmetal hover:text-white'}`}
               >
                 {/* Zero-padded index, the dashboard's numbered-list voice. */}
                 <span className={active ? undefined : 'text-concrete'}>{`0${i + 1}.`}</span>
                 {link.label}
-              </Link>
+              </DraftLink>
             );
           })}
         </nav>

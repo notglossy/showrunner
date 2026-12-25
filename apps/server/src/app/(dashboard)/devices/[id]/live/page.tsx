@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { AutoRefresh } from '@/components/auto-refresh';
+import { DeviceStatus } from '@/components/device-status';
 import { ScreenPreview } from '@/components/screen-preview';
 import { PageHeader } from '@/components/ui';
 import { requireAdminPage } from '@/lib/auth/session';
 import { designCss } from '@/lib/design/css';
-import { currentScreenOf, findDevice } from '@/lib/devices/service';
+import { currentScreenOf, findDevice, toDeviceView } from '@/lib/devices/service';
 import { buildDataPayload } from '@/lib/providers/payload';
 import { deviceUrls } from '@/lib/render/document';
 import { deviceContent } from '@/lib/render/system-screens';
@@ -15,8 +16,9 @@ import { deviceContent } from '@/lib/render/system-screens';
 export const dynamic = 'force-dynamic';
 
 /**
- * What a display is showing, for the owner. The screen runs in the same sandboxed iframe as the
- * editor preview, so its script cannot use the admin session the way it could on /device/:id.
+ * Preview of the server's requested screen (or pairing/unassigned screen) for the owner. The screen
+ * runs in the same sandboxed iframe as the editor preview, so its script cannot use the admin
+ * session the way it could on /device/:id.
  */
 export default async function DeviceLivePage({ params }: PageProps<'/devices/[id]/live'>) {
   const { id } = await params;
@@ -26,23 +28,29 @@ export default async function DeviceLivePage({ params }: PageProps<'/devices/[id
   const screen = device.claimedAt ? currentScreenOf(device) : null;
   const { title, body } = deviceContent(device, screen);
   const data = await buildDataPayload(device, screen);
+  const previewLabel = !device.claimedAt
+    ? 'Pairing preview'
+    : screen
+      ? `Requested screen: ${screen.name}`
+      : 'Unassigned preview';
 
   return (
     <>
       {/* Picks up a playlist rotation, a new assignment or an edited screen. */}
       <AutoRefresh seconds={10} />
       <PageHeader title={device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}>
+        <DeviceStatus device={toDeviceView(device)} />
         <Link
           href={`/devices/${device.id}`}
-          className="text-subtle text-sm underline underline-offset-2"
+          className="text-subtle ml-3 text-sm underline underline-offset-2"
         >
           ← Back to display
         </Link>
       </PageHeader>
+      <p className="text-ink mb-1 text-sm font-medium">{previewLabel}</p>
       <p className="text-subtle mb-4 text-sm">
-        Showing <span className="text-ink">{title}</span> with this display&apos;s data. This view
-        is sandboxed and follows the display within about 10 seconds; it is not a mirror of the
-        physical screen.
+        Sandboxed preview rendered with this display&apos;s data and refreshed within about 10
+        seconds. It is not a physical mirror of the screen on the device.
       </p>
       <ScreenPreview
         html={body}

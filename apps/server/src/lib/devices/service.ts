@@ -186,6 +186,7 @@ export function recordHeartbeat(
     battery: input.battery ?? null,
     wifi: input.wifi ?? null,
     currentUrl: input.currentUrl ?? null,
+    ...(input.currentScreenId === undefined ? {} : { reportedScreenId: input.currentScreenId }),
     uptimeSeconds: input.uptimeSeconds ?? null,
     appVersion: device.appVersion,
     kioskMode: input.kioskMode ?? null,

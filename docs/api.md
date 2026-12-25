@@ -82,6 +82,13 @@ then keeps the PIN it has). `kiosk.commands` are native commands queued from the
 `kiosk.exitPin`, by the same rules.
 `eventsConnected` says whether the device's page currently has its SSE stream open.
 
+In admin `DeviceView`, `currentScreenId` is the **desired** screen the server wants shown (from assignment,
+playlist rotation, or manual navigate), not proof of what is on the display. `status.reportedScreenId` is
+populated only from the heartbeat's optional `currentScreenId`: a string is the screen the device reported,
+explicit `null` means it reported no screen, and an omitted field means the latest heartbeat made no screen
+report (for example, a legacy client). Each heartbeat replaces the previous report; an offline `navigate`
+updates desired `currentScreenId` without changing or inventing `status.reportedScreenId`.
+
 ### `GET /device/:id`
 HTML. Renders the pairing screen (unclaimed), a "no screen assigned" screen, or the current screen
 template with the kiosk runtime. 401 page if the token is missing/invalid, 404 page for admins
@@ -123,7 +130,7 @@ The last 1000 lines per device are kept.
 | `GET /api/devices/:id` | | `{ device }` |
 | `PATCH /api/devices/:id` | `{ "name"?, "assignment"?: {"type":"none"} \| {"type":"screen","screenId"} \| {"type":"playlist","playlistId"} }` | `{ device }`; device navigates immediately |
 | `DELETE /api/devices/:id` | | 204 |
-| `POST /api/devices/:id/commands` | `{"type":"reload"}` \| `{"type":"refreshData"}` \| `{"type":"navigate","screenId"}` \| `{"type":"openExitMenu"\|"openSettings"\|"exitStrictMode"}` | `{ delivered: <open connections> }`; native kiosk commands return `{ delivered: 0, queued: true }` and reach the app with its next heartbeat (5-minute expiry) |
+| `POST /api/devices/:id/commands` | `{"type":"reload"}` \| `{"type":"refreshData"}` \| `{"type":"navigate","screenId"}` \| `{"type":"openExitMenu"\|"openSettings"\|"exitStrictMode"}` | `{ delivered: <open connections reached> }`; `delivered: 0` without `queued` means not delivered over SSE (a `navigate` request may still be saved: desired `currentScreenId` is updated, but the display was not reached); native kiosk commands are distinct and return `{ delivered: 0, queued: true }` for delivery with the next heartbeat (5-minute expiry) |
 | `GET /api/devices/:id/logs` | `?limit=100&before=<id>` | `{ logs }` newest first |
 | `GET /api/screens` | | `{ screens }` (without `html`, with `htmlBytes`) |
 | `POST /api/screens` | `{ name, html, description?, dataRefreshSeconds?, source?: "user"\|"ai", generationPrompt? }` | 201 `{ screen }` |
