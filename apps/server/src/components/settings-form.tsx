@@ -18,6 +18,7 @@ import {
 import type { GeocodeResult } from '@/lib/settings/geocode';
 import type { KioskSettings, SettingsOverrides } from '@/lib/settings/service';
 
+import { useDraftNavigationGuard } from './draft-navigation';
 import { Button, Card, ErrorText, Field, inputBase, inputClass } from './ui';
 
 export function SettingsForm({
@@ -39,6 +40,12 @@ export function SettingsForm({
   const [pending, setPending] = useState(false);
   const [check, setCheck] = useState<string | null>(null);
   const timezones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
+  const patchBody = useMemo(
+    () => buildSettingsPatch(draft, saved, defaults),
+    [draft, saved, defaults],
+  );
+  const dirty = Object.keys(patchBody).length > 0;
+  useDraftNavigationGuard(dirty);
   const form = draft.form;
 
   const set = (patch: Partial<SettingsFormValues>) => {
@@ -101,12 +108,11 @@ export function SettingsForm({
   function save(event: React.FormEvent) {
     event.preventDefault();
     if (pending) return;
-    const body = buildSettingsPatch(draft, saved, defaults);
-    if (Object.keys(body).length === 0) {
+    if (!dirty) {
       setNotice('No changes to save.');
       return;
     }
-    void patch(body, draft, 'Saved. Connected displays are refreshing their data.');
+    void patch(patchBody, draft, 'Saved. Connected displays are refreshing their data.');
   }
 
   async function checkWeather() {

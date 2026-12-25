@@ -25,6 +25,7 @@ export function ClaimDevice({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     setAddedId(null);
@@ -33,13 +34,19 @@ export function ClaimDevice({
         method: 'POST',
         body: { pairingCode: code, name },
       });
+      if (pairingCode !== undefined) {
+        // Prefilled forms unmount once the claimed detail renders; keep the button disabled until then.
+        router.push(`/devices/${res.device.id}`);
+        router.refresh();
+        return;
+      }
       setCode(pairingCode ?? '');
       setName(defaultName ?? '');
       setAddedId(res.device.id);
       router.refresh();
+      setPending(false);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.detail : String(err));
-    } finally {
       setPending(false);
     }
   }
