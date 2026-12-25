@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, ApiClientError } from '@/lib/client/api';
@@ -14,6 +14,11 @@ import { CodeEditor } from './code-editor';
 import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
 import { type PreviewLog, ScreenPreview } from './screen-preview';
 import { Badge, Button, Card, ErrorText, Field, inputClass } from './ui';
+import {
+  consumeCreatedHandoff,
+  createdHandoffKey,
+  useCreatedEditorRouting,
+} from './use-created-editor';
 
 export interface EditableScreen {
   id: string | null;
@@ -30,6 +35,23 @@ export interface ScreenUsage {
   playlists: { id: string; name: string }[];
 }
 
+/** Fields that make up an unsaved screen draft (and travel across a clean-save route handoff). */
+interface ScreenSnapshot {
+  name: string;
+  description: string;
+  html: string;
+  dataRefreshSeconds: number;
+  aiPrompt: string | null;
+}
+
+const toSnapshot = (draft: EditableScreen, aiPrompt: string | null): ScreenSnapshot => ({
+  name: draft.name,
+  description: draft.description,
+  html: draft.html,
+  dataRefreshSeconds: draft.dataRefreshSeconds,
+  aiPrompt,
+});
+
 export function ScreenEditor({
   screen,
   sampleData,
@@ -42,8 +64,24 @@ export function ScreenEditor({
   usage: ScreenUsage;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [initialHandoff] = useState(() =>
+    screen.id
+      ? consumeCreatedHandoff<ScreenSnapshot>(createdHandoffKey('/screens', screen.id))
+      : undefined,
+  );
   const [saved, setSaved] = useState(screen);
-  const [draft, setDraft] = useState(screen);
+  const [draft, setDraft] = useState<EditableScreen>(() =>
+    initialHandoff
+      ? {
+          ...screen,
+          name: initialHandoff.name,
+          description: initialHandoff.description,
+          html: initialHandoff.html,
+          dataRefreshSeconds: initialHandoff.dataRefreshSeconds,
+        }
+      : screen,
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -51,20 +89,32 @@ export function ScreenEditor({
   /** html before each AI change, newest last, for undo. */
   const [aiHistory, setAiHistory] = useState<string[]>([]);
   /** Most recent instruction that produced the current draft, saved as generationPrompt. */
-  const [aiPrompt, setAiPrompt] = useState<string | null>(null);
+  const [aiPrompt, setAiPrompt] = useState<string | null>(initialHandoff?.aiPrompt ?? null);
+  const routing = useCreatedEditorRouting<ScreenSnapshot>({
+    initialId: screen.id,
+    editBasePath: '/screens',
+    pathname,
+    router,
+    readHandoff: () => toSnapshot(draft, aiPrompt),
+  });
+  const { recordId } = routing;
   const readOnly = isReadOnlyScreen(saved);
   const dirty =
     draft.name !== saved.name ||
     draft.description !== saved.description ||
     draft.html !== saved.html ||
-    draft.dataRefreshSeconds !== saved.dataRefreshSeconds;
+    draft.dataRefreshSeconds !== saved.dataRefreshSeconds ||
+    aiPrompt !== null;
 
   useDraftNavigationGuard(dirty);
 
-  const setHtml = useCallback((html: string) => {
-    setDraft((d) => ({ ...d, html }));
-    setJustSaved(false);
-  }, []);
+  const setHtml = useCallback(
+    (html: string) => {
+      setDraft((d) => ({ ...d, html }));
+      setJustSaved(false);
+    },
+    [setDraft, setJustSaved],
+  );
 
   // Latest html, readable from async callbacks (an AI result can arrive after further edits).
   const htmlRef = useRef(draft.html);
@@ -72,13 +122,16 @@ export function ScreenEditor({
     htmlRef.current = draft.html;
   }, [draft.html]);
 
-  const applyAi = useCallback((result: AiResult) => {
-    const before = htmlRef.current;
-    setAiHistory((h) => [...h, before].slice(-20));
-    setDraft((d) => ({ ...d, html: result.html }));
-    setAiPrompt(result.instruction);
-    setJustSaved(false);
-  }, []);
+  const applyAi = useCallback(
+    (result: AiResult) => {
+      const before = htmlRef.current;
+      setAiHistory((h) => [...h, before].slice(-20));
+      setDraft((d) => ({ ...d, html: result.html }));
+      setAiPrompt(result.instruction);
+      setJustSaved(false);
+    },
+    [setAiHistory, setDraft, setAiPrompt, setJustSaved],
+  );
 
   function undoAi() {
     const previous = aiHistory.at(-1);
@@ -89,25 +142,32 @@ export function ScreenEditor({
   }
 
   async function save() {
+    const targetId = recordId;
     setPending(true);
     setError(null);
     setJustSaved(false);
+    const sentAiPrompt = aiPrompt;
+    const sent = toSnapshot(draft, sentAiPrompt);
     const body = {
-      name: draft.name,
-      description: draft.description,
-      html: draft.html,
-      dataRefreshSeconds: draft.dataRefreshSeconds,
-      ...(aiPrompt ? { source: 'ai' as const, generationPrompt: aiPrompt } : {}),
+      name: sent.name,
+      description: sent.description,
+      html: sent.html,
+      dataRefreshSeconds: sent.dataRefreshSeconds,
+      ...(sentAiPrompt ? { source: 'ai' as const, generationPrompt: sentAiPrompt } : {}),
     };
     try {
-      if (draft.id) {
-        const { screen: updated } = await api<{ screen: Screen }>(`/api/screens/${draft.id}`, {
+      if (targetId) {
+        const { screen: updated } = await api<{ screen: Screen }>(`/api/screens/${targetId}`, {
           method: 'PATCH',
           body,
         });
         // Compare against what was sent so edits made during the save stay unsaved.
         setSaved({
-          ...draft,
+          id: targetId,
+          name: sent.name,
+          description: sent.description,
+          html: sent.html,
+          dataRefreshSeconds: sent.dataRefreshSeconds,
           source: updated.source,
           generationPrompt: updated.generationPrompt,
         });
@@ -116,17 +176,33 @@ export function ScreenEditor({
           source: updated.source,
           generationPrompt: updated.generationPrompt,
         }));
-        setAiPrompt((p) => (p === aiPrompt ? null : p));
+        setAiPrompt((p) => (p === sentAiPrompt ? null : p));
         setJustSaved(true);
-        router.refresh();
+        routing.completeSave({ id: targetId, isCreate: false, sent });
       } else {
         const { screen: created } = await api<{ screen: Screen }>('/api/screens', {
           method: 'POST',
           body,
         });
-        setSaved({ ...draft, id: created.id });
+        // Rebase the mounted form onto the created row; edits typed during POST stay dirty.
+        setSaved({
+          id: created.id,
+          name: sent.name,
+          description: sent.description,
+          html: sent.html,
+          dataRefreshSeconds: sent.dataRefreshSeconds,
+          source: created.source,
+          generationPrompt: created.generationPrompt,
+        });
+        setDraft((d) => ({
+          ...d,
+          id: created.id,
+          source: created.source,
+          generationPrompt: created.generationPrompt,
+        }));
+        setAiPrompt((p) => (p === sentAiPrompt ? null : p));
         setJustSaved(true);
-        router.replace(`/screens/${created.id}`);
+        routing.completeSave({ id: created.id, isCreate: true, sent });
       }
     } catch (err) {
       setJustSaved(false);
@@ -137,10 +213,10 @@ export function ScreenEditor({
   }
 
   async function remove() {
-    if (!draft.id || !window.confirm(`Delete screen "${saved.name}"?`)) return;
+    if (!recordId || !window.confirm(`Delete screen "${saved.name}"?`)) return;
     setError(null);
     try {
-      await api(`/api/screens/${draft.id}`, { method: 'DELETE' });
+      await api(`/api/screens/${recordId}`, { method: 'DELETE' });
       router.push('/screens');
       router.refresh();
     } catch (err) {
@@ -149,7 +225,7 @@ export function ScreenEditor({
   }
 
   async function duplicate() {
-    if (!draft.id) return;
+    if (!recordId) return;
     setPending(true);
     setError(null);
     try {
@@ -213,16 +289,21 @@ export function ScreenEditor({
             </Button>
           ) : (
             <>
-              <span role="status" aria-live="polite">
+              <span role="status" aria-live="polite" className="flex items-center gap-2">
                 {pending ? (
                   <Badge tone="blue">Saving…</Badge>
-                ) : dirty ? (
-                  <Badge tone="amber">Unsaved changes</Badge>
-                ) : justSaved ? (
-                  <Badge tone="green">Saved</Badge>
-                ) : null}
+                ) : (
+                  <>
+                    {routing.deferred && <Badge tone="green">Created</Badge>}
+                    {dirty ? (
+                      <Badge tone="amber">Unsaved changes</Badge>
+                    ) : justSaved ? (
+                      <Badge tone="green">Saved</Badge>
+                    ) : null}
+                  </>
+                )}
               </span>
-              {draft.id && (
+              {recordId && (
                 <Button onClick={duplicate} disabled={pending}>
                   Duplicate
                 </Button>
@@ -232,7 +313,7 @@ export function ScreenEditor({
                 onClick={save}
                 disabled={pending || !dirty || !draft.name.trim() || !draft.html.trim()}
               >
-                {pending ? 'Saving…' : draft.id ? 'Save' : 'Create screen'}
+                {pending ? 'Saving…' : recordId ? 'Save' : 'Create screen'}
               </Button>
             </>
           )}
@@ -250,7 +331,7 @@ export function ScreenEditor({
           {!readOnly && (
             <AiPanel
               currentHtml={draft.html}
-              hasExistingScreen={Boolean(draft.id)}
+              hasExistingScreen={Boolean(recordId)}
               previewErrors={previewLogs.map(
                 (l) => `${l.message}${l.line ? ` (line ${l.line})` : ''}`,
               )}
@@ -293,7 +374,7 @@ export function ScreenEditor({
               </ul>
             </Card>
           )}
-          {draft.id && (
+          {recordId && (
             <Card title="Used by">
               {usage.devices.length === 0 && usage.playlists.length === 0 ? (
                 <p className="text-subtle text-sm">Not assigned to any device or playlist.</p>

@@ -4,6 +4,7 @@ import {
   buildSettingsPatch,
   createSettingsDraft,
   editSettingsDraft,
+  rebaseSettingsDraft,
   resetSettingsField,
   toSettingsForm,
 } from './form';
@@ -147,5 +148,124 @@ describe('settings draft and patch model', () => {
       weatherLocationName: null,
       weatherLongitude: null,
     });
+  });
+
+  it('adopts response values for untouched fields and clears acknowledged resets', () => {
+    const saved: KioskSettings = {
+      ...defaults,
+      timezone: 'UTC',
+      weatherLocationName: 'Los Angeles',
+    };
+    let submitted = createSettingsDraft(saved);
+    submitted = editSettingsDraft(submitted, { weatherLocationName: 'Pasadena' });
+    submitted = resetSettingsField(submitted, defaults, 'timezone');
+    expect(buildSettingsPatch(submitted, saved, defaults)).toEqual({
+      weatherLocationName: 'Pasadena',
+      timezone: null,
+    });
+
+    // Nobody typed while the PATCH was in flight; server applied the value and cleared the reset.
+    const nextEffective: KioskSettings = {
+      ...saved,
+      weatherLocationName: 'Pasadena',
+      timezone: defaults.timezone,
+    };
+    const rebased = rebaseSettingsDraft(submitted, submitted, nextEffective);
+
+    expect(rebased.form).toEqual(toSettingsForm(nextEffective));
+    expect(rebased.resetKeys.size).toBe(0);
+    expect(buildSettingsPatch(rebased, nextEffective, defaults)).toEqual({});
+  });
+
+  it('keeps post-submit text edits on submitted and other fields dirty for another save', () => {
+    const saved: KioskSettings = {
+      ...defaults,
+      weatherLocationName: 'Los Angeles',
+      timezone: 'UTC',
+    };
+    let submitted = createSettingsDraft(saved);
+    submitted = editSettingsDraft(submitted, { weatherLocationName: 'Pasadena' });
+
+    let current = submitted;
+    // Further edit to the field being saved, plus an edit to a field not in the PATCH body.
+    current = editSettingsDraft(current, { weatherLocationName: 'Pasadena Old Town' });
+    current = editSettingsDraft(current, { timezone: 'Asia/Tokyo' });
+
+    const nextEffective: KioskSettings = { ...saved, weatherLocationName: 'Pasadena' };
+    const rebased = rebaseSettingsDraft(current, submitted, nextEffective);
+
+    expect(rebased.form.weatherLocationName).toBe('Pasadena Old Town');
+    expect(rebased.form.timezone).toBe('Asia/Tokyo');
+    expect(rebased.form.weatherLatitude).toBe(toSettingsForm(nextEffective).weatherLatitude);
+    expect(buildSettingsPatch(rebased, nextEffective, defaults)).toEqual({
+      weatherLocationName: 'Pasadena Old Town',
+      timezone: 'Asia/Tokyo',
+    });
+  });
+
+  it('keeps late reset intents and drops only submitted resets cancelled after submit', () => {
+    const saved: KioskSettings = {
+      ...defaults,
+      weatherUnits: 'metric',
+      timezone: 'UTC',
+      weatherLocationName: 'Los Angeles',
+    };
+    let submitted = createSettingsDraft(saved);
+    submitted = resetSettingsField(submitted, defaults, 'weatherUnits');
+    submitted = editSettingsDraft(submitted, { timezone: 'Europe/London' });
+    expect(buildSettingsPatch(submitted, saved, defaults)).toEqual({
+      weatherUnits: null,
+      timezone: 'Europe/London',
+    });
+
+    let current = submitted;
+    // Cancel the submitted weatherUnits reset by picking units manually after submit started.
+    current = editSettingsDraft(current, { weatherUnits: 'metric' });
+    // Stage a new reset on timezone (submitted as a value) and on weatherLocationName (untouched).
+    current = resetSettingsField(current, defaults, 'timezone');
+    current = resetSettingsField(current, defaults, 'weatherLocationName');
+
+    const nextEffective: KioskSettings = {
+      ...saved,
+      weatherUnits: defaults.weatherUnits,
+      timezone: 'Europe/London',
+    };
+    const rebased = rebaseSettingsDraft(current, submitted, nextEffective);
+
+    expect(rebased.resetKeys).toEqual(new Set(['timezone', 'weatherLocationName']));
+    expect(buildSettingsPatch(rebased, nextEffective, defaults)).toEqual({
+      weatherUnits: 'metric',
+      timezone: null,
+      weatherLocationName: null,
+    });
+  });
+
+  it('adopts normalized and unrelated server values without making them dirty again', () => {
+    const saved: KioskSettings = {
+      ...defaults,
+      timezone: 'UTC',
+      weatherLongitude: -118.3,
+    };
+    let submitted = createSettingsDraft(saved);
+    submitted = editSettingsDraft(submitted, {
+      weatherLocationName: '  Pasadena  ',
+      weatherLatitude: '34.2000',
+    });
+    submitted = resetSettingsField(submitted, defaults, 'timezone');
+
+    // Server trims/normalizes what it saved and weatherUnits changed concurrently on the server.
+    const nextEffective: KioskSettings = {
+      ...saved,
+      weatherLocationName: 'Pasadena',
+      weatherLatitude: 34.2,
+      timezone: defaults.timezone,
+      weatherUnits: 'metric',
+    };
+    const rebased = rebaseSettingsDraft(submitted, submitted, nextEffective);
+
+    expect(rebased.form).toEqual(toSettingsForm(nextEffective));
+    expect(rebased.form.weatherUnits).toBe('metric');
+    expect(rebased.resetKeys.size).toBe(0);
+    expect(buildSettingsPatch(rebased, nextEffective, defaults)).toEqual({});
   });
 });

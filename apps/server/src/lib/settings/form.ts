@@ -60,6 +60,30 @@ export function resetSettingsField(
 }
 
 /**
+ * Rebases a live draft onto the effective settings returned for a submitted draft. Fields left
+ * untouched since submission adopt the response values and drop submitted reset intents; fields
+ * edited or whose reset intent changed after submission keep their live text and reset intent.
+ */
+export function rebaseSettingsDraft(
+  current: SettingsDraft,
+  submitted: SettingsDraft,
+  nextEffective: KioskSettings,
+): SettingsDraft {
+  const form = toSettingsForm(nextEffective);
+  const resetKeys = new Set<keyof KioskSettings>();
+  for (const key of Object.keys(form) as (keyof SettingsFormValues)[]) {
+    const touchedAfterSubmit =
+      current.form[key] !== submitted.form[key] ||
+      current.resetKeys.has(key) !== submitted.resetKeys.has(key);
+    if (touchedAfterSubmit) {
+      Object.assign(form, { [key]: current.form[key] });
+      if (current.resetKeys.has(key)) resetKeys.add(key);
+    }
+  }
+  return { form, resetKeys };
+}
+
+/**
  * Serializes only staged resets and values that differ from the last saved effective settings.
  * Resets and values equal to a default are sent as null so the override follows the environment.
  */

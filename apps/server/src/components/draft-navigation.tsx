@@ -16,6 +16,15 @@ import {
 
 import { Button } from '@/components/ui';
 
+import {
+  createHistoryGuardState,
+  getHistoryNavigation,
+  type HistoryGuardEffect,
+  type HistoryGuardState,
+  type HistoryNavigation,
+  reduceHistoryGuard,
+} from './history-traversal';
+
 type Proceed = () => void;
 
 interface DraftNavigationContextValue {
@@ -125,22 +134,27 @@ export function DraftLink({
 }
 
 /**
- * Shared unsaved-changes guard for dashboard navigation controls and logout.
+ * Shared unsaved-changes guard for dashboard navigation controls, logout and browser Back/Forward.
  * Uses a modal native dialog (Stay by default, Escape cancels, focus restored) and beforeunload.
  */
 export function DraftNavigationProvider({ children }: { children: ReactNode }) {
   const dirtyKeys = useRef(new Set<string>());
   const [isDirty, setIsDirty] = useState(false);
+  const isDirtyRef = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stayRef = useRef<HTMLButtonElement>(null);
   const pendingRef = useRef<Proceed | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const navigationRef = useRef<HistoryNavigation | null>(null);
+  const historyStateRef = useRef<HistoryGuardState>(createHistoryGuardState(null));
+  const mountedRef = useRef(false);
 
   const setGuardDirty = useCallback((key: string, dirty: boolean) => {
     const keys = dirtyKeys.current;
     if (dirty) keys.add(key);
     else keys.delete(key);
     const next = keys.size > 0;
+    isDirtyRef.current = next;
     setIsDirty((prev) => (prev === next ? prev : next));
   }, []);
 
@@ -154,42 +168,144 @@ export function DraftNavigationProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [isDirty]);
 
-  const guardNavigation = useCallback(
-    (proceed: Proceed) => {
-      if (!isDirty) {
-        proceed();
-        return;
-      }
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-      pendingRef.current = proceed;
-      if (!dialog.open) {
-        restoreFocusRef.current =
-          document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        dialog.showModal();
-      }
-      stayRef.current?.focus();
-    },
-    [isDirty],
-  );
+  const openDialog = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      restoreFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+    }
+    stayRef.current?.focus();
+  }, []);
 
-  function closeDialog() {
+  const closeDialog = useCallback(() => {
     const dialog = dialogRef.current;
     if (dialog?.open) dialog.close();
     const previous = restoreFocusRef.current;
     restoreFocusRef.current = null;
     previous?.focus();
-  }
+  }, []);
+
+  const traverseToKey = useCallback((key: string | null) => {
+    const nav = navigationRef.current;
+    if (!nav || !key) return;
+    let result: { committed: Promise<unknown>; finished: Promise<unknown> };
+    try {
+      result = nav.traverseTo(key);
+    } catch {
+      historyStateRef.current = reduceHistoryGuard(historyStateRef.current, {
+        type: 'traverse-failed',
+        currentKey: nav.currentEntry?.key || null,
+        aborted: false,
+      }).state;
+      return;
+    }
+    result.committed.catch((error: unknown) => {
+      if (!mountedRef.current) return;
+      const aborted = error instanceof DOMException && error.name === 'AbortError';
+      historyStateRef.current = reduceHistoryGuard(historyStateRef.current, {
+        type: 'traverse-failed',
+        currentKey: nav.currentEntry?.key || null,
+        aborted,
+      }).state;
+    });
+    result.finished.catch(() => {});
+  }, []);
+
+  const applyHistoryEffect = useCallback(
+    (effect: HistoryGuardEffect) => {
+      if (effect.openPrompt) openDialog();
+      if (effect.closePrompt) closeDialog();
+      if (effect.traverseKey) traverseToKey(effect.traverseKey);
+    },
+    [closeDialog, openDialog, traverseToKey],
+  );
+
+  // Installed once so outstanding rollback/replay survives dirty-state changes (e.g. an autosave).
+  useEffect(() => {
+    mountedRef.current = true;
+    const nav = getHistoryNavigation(window);
+    if (!nav) {
+      return () => {
+        mountedRef.current = false;
+      };
+    }
+    navigationRef.current = nav;
+    historyStateRef.current = createHistoryGuardState(nav.currentEntry?.key || null);
+    let previousKey: string | null = null;
+
+    const onCurrentEntryChange = (event: Event) => {
+      const change = event as Event & {
+        from?: { key?: string } | null;
+        navigationType?: string | null;
+      };
+      previousKey = change.from?.key || null;
+      if (historyStateRef.current.phase === 'idle' && change.navigationType !== 'traverse') {
+        historyStateRef.current = {
+          ...historyStateRef.current,
+          settledKey: nav.currentEntry?.key || historyStateRef.current.settledKey,
+        };
+      }
+    };
+
+    const onPopState = (event: PopStateEvent) => {
+      const next = reduceHistoryGuard(historyStateRef.current, {
+        type: 'popstate',
+        currentKey: nav.currentEntry?.key || null,
+        currentUrl: window.location.href,
+        previousKey,
+        dirty: isDirtyRef.current,
+      });
+      previousKey = null;
+      historyStateRef.current = next.state;
+      if (next.effect.suppressPopstate) {
+        // Capture listener: stopImmediatePropagation also blocks window's bubble listeners (Next).
+        event.stopImmediatePropagation();
+      }
+      applyHistoryEffect(next.effect);
+    };
+
+    nav.addEventListener('currententrychange', onCurrentEntryChange);
+    window.addEventListener('popstate', onPopState, true);
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener('popstate', onPopState, true);
+      nav.removeEventListener('currententrychange', onCurrentEntryChange);
+      navigationRef.current = null;
+    };
+  }, [applyHistoryEffect]);
+
+  const guardNavigation = useCallback(
+    (proceed: Proceed) => {
+      if (!isDirtyRef.current) {
+        proceed();
+        return;
+      }
+      pendingRef.current = proceed;
+      openDialog();
+    },
+    [openDialog],
+  );
 
   function stay() {
     pendingRef.current = null;
+    historyStateRef.current = reduceHistoryGuard(historyStateRef.current, {
+      type: 'stay',
+    }).state;
     closeDialog();
   }
 
   function discard() {
-    const proceed = pendingRef.current;
+    const wasHistoryPrompt =
+      historyStateRef.current.phase === 'prompting' ||
+      historyStateRef.current.phase === 'rolling-back';
+    const next = reduceHistoryGuard(historyStateRef.current, { type: 'discard' });
+    historyStateRef.current = next.state;
+    const proceed = wasHistoryPrompt ? null : pendingRef.current;
     pendingRef.current = null;
     closeDialog();
+    if (next.effect.traverseKey) traverseToKey(next.effect.traverseKey);
     proceed?.();
   }
 

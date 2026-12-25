@@ -10,7 +10,9 @@ import {
   buildSettingsPatch,
   createSettingsDraft,
   editSettingsDraft,
+  rebaseSettingsDraft,
   resetSettingsField,
+  type SettingsDraft,
   type SettingsFormValues,
 } from '@/lib/settings/form';
 import type { GeocodeResult } from '@/lib/settings/geocode';
@@ -70,7 +72,12 @@ export function SettingsForm({
     );
   }
 
-  async function patch(body: UpdateSettingsRequest, message: string) {
+  async function patch(
+    body: UpdateSettingsRequest,
+    submittedDraft: SettingsDraft,
+    message: string,
+  ) {
+    if (pending) return;
     setPending(true);
     setError(null);
     setNotice(null);
@@ -79,7 +86,7 @@ export function SettingsForm({
         method: 'PATCH',
         body,
       });
-      setDraft(createSettingsDraft(next.effective));
+      setDraft((current) => rebaseSettingsDraft(current, submittedDraft, next.effective));
       setSaved(next.effective);
       setNotice(message);
       router.refresh();
@@ -93,12 +100,13 @@ export function SettingsForm({
 
   function save(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
     const body = buildSettingsPatch(draft, saved, defaults);
     if (Object.keys(body).length === 0) {
       setNotice('No changes to save.');
       return;
     }
-    void patch(body, 'Saved. Connected displays are refreshing their data.');
+    void patch(body, draft, 'Saved. Connected displays are refreshing their data.');
   }
 
   async function checkWeather() {
