@@ -21,7 +21,7 @@ changes the code it describes so that the decision no longer holds; if it does, 
   allows. The generated step passes `--exclude-env COPILOT_PROVIDER_API_KEY` to the sandbox, so the key lives in the
   AWF API proxy sidecar and the agent container sees a dummy key. Do not ask for extra masking or key handling.
 - **`GITHUB_TOKEN` stays read-only in the agent job.** `permissions` are `contents: read` and `pull-requests: read`.
-  Writes happen in gh-aw's separate safe-outputs job, capped at 15 inline comments and one `COMMENT` review
+  Writes happen in gh-aw's separate safe-outputs job, capped at 8 inline comments and one `COMMENT` review
   (`allowed-events: [COMMENT]`; the Actions token cannot approve in any case).
 - **Event and fork guard.** The workflow uses `pull_request`, not `pull_request_target`. The compiled guard rejects
   PRs whose head repository id differs from the base repository, and the `if:` skips drafts. Fork PRs never run.
