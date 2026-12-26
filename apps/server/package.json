@@ -8,7 +8,7 @@
     "start": "next start",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity error",
+    "lint": "next typegen && oxlint --deny-warnings --report-unused-disable-directives-severity error",
     "knip": "knip",
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "check": "oxfmt --check . && next typegen && pnpm lint && knip && tsc --noEmit && vitest run --coverage && next build"
+    "check": "oxfmt --check . && pnpm lint && knip && tsc --noEmit && vitest run --coverage && next build"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.0",
