@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         >
           <div className="border-signal absolute -bottom-9 left-1/2 w-30 -translate-x-1/2 border-t-[3px]" />
         </div>
-        <p className="label-mono text-concrete hidden md:block">
+        <p className="ui-caption text-concrete hidden md:block">
           Self-hosted{version && ` · ${version}`}
         </p>
       </section>

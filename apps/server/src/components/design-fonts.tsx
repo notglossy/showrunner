@@ -62,7 +62,7 @@ export function DesignFonts({ fonts }: { fonts: CustomFont[] }) {
         case-sensitive). Only the Latin subset is stored on this server; screens and the AI can then
         use it.
       </p>
-      <form onSubmit={(e) => void add(e)} className="mb-3 flex gap-2">
+      <form onSubmit={(e) => void add(e)} className="mb-3 flex flex-wrap gap-2">
         <input
           // ! beats the darker placeholder colour baked into inputBase.
           className={`${inputBase} placeholder:!text-concrete min-w-0 flex-1`}
@@ -81,7 +81,7 @@ export function DesignFonts({ fonts }: { fonts: CustomFont[] }) {
       {fonts.length === 0 ? (
         <Empty>No downloaded fonts yet.</Empty>
       ) : (
-        <ul className="divide-graphite divide-y">
+        <ul className="divide-divider divide-y">
           {fonts.map((f) => (
             <li key={f.family} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">

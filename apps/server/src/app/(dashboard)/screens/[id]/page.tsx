@@ -3,10 +3,16 @@ import { notFound } from 'next/navigation';
 import { ScreenEditor } from '@/components/screen-editor';
 import { Badge, PageHeader } from '@/components/ui';
 import { requireAdminPage } from '@/lib/auth/session';
+import { bytes } from '@/lib/client/format';
 import { designCss } from '@/lib/design/css';
 import { samplePayload } from '@/lib/providers/sample';
-import { isReadOnlyScreen } from '@/lib/screens/read-only';
 import { findScreen, screenUsage } from '@/lib/screens/service';
+
+const sourceMeta = {
+  builtin: { label: 'Built-in', tone: 'gray' },
+  ai: { label: 'AI', tone: 'blue' },
+  user: { label: 'User', tone: 'green' },
+} as const;
 
 // Live state on every request; never prerender.
 export const dynamic = 'force-dynamic';
@@ -20,12 +26,16 @@ export default async function ScreenPage({ params }: PageProps<'/screens/[id]'>)
     <>
       <PageHeader
         title={
-          <span className="flex items-center gap-2">
-            {screen.name} <Badge>{screen.source}</Badge>
-            {isReadOnlyScreen(screen) && <Badge tone="amber">read-only</Badge>}
+          <span className="flex flex-wrap items-center gap-2 break-words">
+            {screen.name}{' '}
+            <Badge tone={sourceMeta[screen.source].tone}>{sourceMeta[screen.source].label}</Badge>
           </span>
         }
-      />
+      >
+        <span className="text-subtle font-mono text-xs">
+          {bytes(Buffer.byteLength(screen.html))}
+        </span>
+      </PageHeader>
       <ScreenEditor
         key={screen.id}
         screen={{
