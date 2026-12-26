@@ -54,7 +54,7 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
   return (
     <Card
       title="Agent instructions"
-      actions={state.customised ? <Badge tone="amber">customised</Badge> : undefined}
+      actions={state.customised ? <Badge tone="amber">Customised</Badge> : undefined}
     >
       <div className="space-y-3">
         <p className="text-subtle text-sm">

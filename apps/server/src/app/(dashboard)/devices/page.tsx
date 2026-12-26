@@ -48,19 +48,19 @@ export default async function DevicesPage() {
         ) : (
           <div className="lg:overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="caption-mono border-ink text-subtle hidden border-b text-left lg:table-header-group">
+              <thead className="ui-caption border-divider text-subtle hidden border-b text-left lg:table-header-group">
                 <tr>
-                  <th className="pr-3 pb-2 font-normal">Name</th>
-                  <th className="pr-3 pb-2 font-normal">Status</th>
-                  <th className="pr-3 pb-2 font-normal">Last seen</th>
-                  <th className="pr-3 pb-2 font-normal">Requested / reported</th>
-                  <th className="w-64 pr-3 pb-2 font-normal">Assigned content</th>
+                  <th className="pr-3 pb-2">Name</th>
+                  <th className="pr-3 pb-2">Status</th>
+                  <th className="pr-3 pb-2">Last seen</th>
+                  <th className="pr-3 pb-2">Requested / reported</th>
+                  <th className="w-64 pr-3 pb-2">Assigned content</th>
                   <th className="pb-2">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-graphite/30 block divide-y lg:table-row-group">
+              <tbody className="divide-divider block divide-y lg:table-row-group">
                 {claimed.map((d) => (
                   <tr
                     key={d.id}
@@ -121,7 +121,7 @@ export default async function DevicesPage() {
       </Card>
 
       {unclaimed.length > 0 && (
-        <details className="group border-graphite bg-ground mb-4 rounded border">
+        <details className="group border-divider bg-ground mb-4 rounded border">
           <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
             <span className="text-ink flex flex-wrap items-center gap-2 text-base font-medium">
               <span
@@ -130,14 +130,14 @@ export default async function DevicesPage() {
               />
               Waiting to be claimed <Badge tone="amber">{unclaimed.length}</Badge>
             </span>
-            <span className="text-subtle text-xs">Pairing codes and claim</span>
+            <span className="ui-caption text-subtle">Pairing codes and claim</span>
           </summary>
-          <div className="border-graphite/30 border-t p-4 sm:p-5">
+          <div className="border-divider border-t p-4 sm:p-5">
             <p className="text-subtle mb-3 text-sm">
               These displays have registered. Check the pairing code shown on the screen matches
               before claiming.
             </p>
-            <ul className="divide-graphite/30 divide-y">
+            <ul className="divide-divider divide-y">
               {unclaimed.map((d) => (
                 <li
                   key={d.id}
@@ -171,7 +171,7 @@ export default async function DevicesPage() {
         </details>
       )}
 
-      <details className="group border-graphite bg-ground rounded border">
+      <details className="group border-divider bg-ground rounded border">
         <summary className="text-ink flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium sm:px-5 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <span
@@ -180,9 +180,9 @@ export default async function DevicesPage() {
             />
             Claim by code
           </span>
-          <span className="text-subtle text-xs font-normal">Enter a 6-character code</span>
+          <span className="ui-caption text-subtle">Enter a 6-character code</span>
         </summary>
-        <div className="border-graphite/30 border-t p-4 sm:p-5">
+        <div className="border-divider border-t p-4 sm:p-5">
           <p className="text-subtle mb-3 text-sm">
             Type the 6-character code shown on a display. This works without opening registration.
           </p>

@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1.5 text-sm">
-      <dt className="text-subtle shrink-0">{label}</dt>
+      <dt className="ui-caption text-subtle shrink-0">{label}</dt>
       <dd className="text-ink min-w-0 text-right break-words">{children}</dd>
     </div>
   );
@@ -67,7 +67,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-1">
           <Card title="Status">
-            <dl className="divide-graphite/30 divide-y">
+            <dl className="divide-divider divide-y">
               <Row label="State">
                 <DeviceStatus device={device} />
               </Row>
@@ -93,7 +93,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               )}
             </dl>
           </Card>
-          <details className="group border-graphite bg-ground rounded border">
+          <details className="group border-divider bg-ground rounded border">
             <summary className="text-ink flex cursor-pointer items-center justify-between gap-3 px-5 py-4 text-xl leading-none font-medium select-none">
               Diagnostics
               <span aria-hidden="true" className="text-subtle group-open:rotate-90">
@@ -101,14 +101,20 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               </span>
             </summary>
             <div className="px-5 pb-5">
-              <dl className="divide-graphite/30 divide-y">
+              <dl className="divide-divider divide-y">
                 <Row label="Wi-Fi">
-                  {wifi
-                    ? `${wifi.ssid ?? 'connected'} · ${wifi.rssi} dBm · ${'▮'.repeat(wifiBars(wifi.rssi))}${'▯'.repeat(4 - wifiBars(wifi.rssi))}`
-                    : '—'}
+                  {wifi ? (
+                    <span className="font-mono text-xs">{`${wifi.ssid ?? 'connected'} · ${wifi.rssi} dBm · ${'▮'.repeat(wifiBars(wifi.rssi))}${'▯'.repeat(4 - wifiBars(wifi.rssi))}`}</span>
+                  ) : (
+                    '—'
+                  )}
                 </Row>
                 <Row label="Battery">
-                  {battery ? `${battery.level}%${battery.charging ? ' (charging)' : ''}` : '—'}
+                  {battery ? (
+                    <span className="font-mono text-xs">{`${battery.level}%${battery.charging ? ' (charging)' : ''}`}</span>
+                  ) : (
+                    '—'
+                  )}
                 </Row>
                 <Row label="Kiosk mode">
                   {kioskMode
@@ -127,15 +133,21 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
                       : 'Another app'}
                 </Row>
                 <Row label="App uptime">
-                  {typeof uptimeSeconds === 'number' ? duration(uptimeSeconds) : '—'}
+                  {typeof uptimeSeconds === 'number' ? (
+                    <span className="font-mono text-xs">{duration(uptimeSeconds)}</span>
+                  ) : (
+                    '—'
+                  )}
                 </Row>
-                <Row label="IP">{device.lastIp ?? '—'}</Row>
+                <Row label="IP">
+                  <span className="font-mono text-xs break-all">{device.lastIp ?? '—'}</span>
+                </Row>
                 <Row label="Model">{device.model}</Row>
                 <Row label="Android / app">
-                  {device.androidVersion} / {device.appVersion}
+                  <span className="font-mono text-xs">{`${device.androidVersion} / ${device.appVersion}`}</span>
                 </Row>
                 <Row label="Resolution">
-                  {device.screenWidth}×{device.screenHeight}
+                  <span className="font-mono text-xs">{`${device.screenWidth}×${device.screenHeight}`}</span>
                 </Row>
                 <Row label="Registered">
                   <TimeAgo iso={device.registeredAt} />

@@ -32,6 +32,7 @@ export function KioskPinForm({ pinSet }: { pinSet: boolean }) {
   return (
     <Card
       title="Kiosk exit menu"
+      className="min-w-0"
       actions={<Badge tone={pinSet ? 'green' : 'amber'}>{pinSet ? 'PIN set' : 'No PIN'}</Badge>}
     >
       <p className="text-subtle mb-3 text-sm">
@@ -47,7 +48,7 @@ export function KioskPinForm({ pinSet }: { pinSet: boolean }) {
         }}
       >
         <input
-          className={`${inputBase} w-40 font-mono tracking-widest`}
+          className={`${inputBase} w-40 max-w-full min-w-0 font-mono tracking-widest`}
           type="password"
           inputMode="numeric"
           autoComplete="off"
