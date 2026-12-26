@@ -157,14 +157,14 @@ export function SettingsForm({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <form onSubmit={save} className="flex flex-col gap-6 lg:col-span-2">
-        <Card title="Weather location">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-3">
+      <form onSubmit={save} className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+        <Card title="Weather location" className="min-w-0">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
-                  className={`${inputBase} flex-1`}
+                  className={`${inputBase} min-w-0 flex-1 basis-40`}
                   placeholder="Search for a place, e.g. Pasadena"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -174,14 +174,14 @@ export function SettingsForm({
                 </Button>
               </div>
               {results && (
-                <ul className="divide-graphite/30 border-graphite/40 divide-y rounded border text-sm">
+                <ul className="divide-divider border-divider divide-y rounded border text-sm">
                   {results.length === 0 && <li className="text-subtle p-2">No matches.</li>}
                   {results.map((r) => (
                     <li key={`${r.latitude},${r.longitude}`}>
                       <button
                         type="button"
                         onClick={() => pick(r)}
-                        className="hover:bg-well flex w-full justify-between gap-3 p-2 text-left"
+                        className="hover:bg-well flex w-full flex-wrap justify-between gap-3 p-2 text-left"
                       >
                         <span>{r.label}</span>
                         <span className="text-subtle text-xs">
@@ -193,8 +193,8 @@ export function SettingsForm({
                 </ul>
               )}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-2">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-2">
                 <Field label="Latitude">
                   <input
                     className={inputClass}
@@ -246,9 +246,9 @@ export function SettingsForm({
           </div>
         </Card>
 
-        <Card title="Units and time">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
+        <Card title="Units and time" className="min-w-0">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <Field label="Units">
                 <select
                   className={inputClass}
@@ -264,7 +264,7 @@ export function SettingsForm({
               </Field>
               <div id="weather-units-hint">{defaultHint('weatherUnits', 'Units')}</div>
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <Field label="Timezone">
                 <input
                   className={inputClass}
@@ -285,7 +285,7 @@ export function SettingsForm({
           </div>
         </Card>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={pending}>
             {pending ? 'Saving…' : 'Save settings'}
           </Button>
@@ -294,7 +294,7 @@ export function SettingsForm({
         <ErrorText>{error}</ErrorText>
       </form>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card title="Check">
           <p className="text-subtle mb-3 text-sm">
             Fetch current weather and time with the saved settings.

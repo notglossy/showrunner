@@ -90,10 +90,12 @@ export function Nav({ version }: { version?: string }) {
                 href={link.href}
                 onNavigate={() => setOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`label-mono focus-visible:outline-signal-tint flex gap-3 rounded p-3 ${active ? 'bg-signal text-white' : 'text-steel hover:bg-gunmetal hover:text-white'}`}
+                className={`ui-label focus-visible:outline-signal-tint flex items-center gap-3 rounded p-3 ${active ? 'bg-signal text-white' : 'text-steel hover:bg-gunmetal hover:text-white'}`}
               >
-                {/* Zero-padded index, the dashboard's numbered-list voice. */}
-                <span className={active ? undefined : 'text-concrete'}>{`0${i + 1}.`}</span>
+                {/* Zero-padded index stays mono as a numeric readout. */}
+                <span
+                  className={`font-mono text-xs ${active ? '' : 'text-concrete'}`}
+                >{`0${i + 1}.`}</span>
                 {link.label}
               </DraftLink>
             );
@@ -103,7 +105,7 @@ export function Nav({ version }: { version?: string }) {
           <button
             type="button"
             onClick={logout}
-            className="label-mono text-concrete focus-visible:outline-signal-tint hover:text-white"
+            className="ui-label text-concrete focus-visible:outline-signal-tint hover:text-white"
           >
             Log out
           </button>
@@ -113,7 +115,7 @@ export function Nav({ version }: { version?: string }) {
                 href={`${REPO_URL}/releases/tag/${encodeURIComponent(version)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="caption-mono text-concrete focus-visible:outline-signal-tint normal-case hover:text-white"
+                className="text-concrete focus-visible:outline-signal-tint font-mono text-xs hover:text-white"
               >
                 {version}
               </a>

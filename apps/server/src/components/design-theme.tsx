@@ -28,7 +28,7 @@ const GROUPS: { id: ThemeGroup; title: string }[] = [
 const stack = (family: string, generic: string) => `"${family}", ${generic}`;
 
 function ChangedMarker() {
-  return <span className="label-mono text-signal text-xs">changed</span>;
+  return <span className="ui-caption text-signal">Changed</span>;
 }
 
 export function DesignTheme({ state }: { state: ThemeState }) {
@@ -202,7 +202,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
         <div className="grid gap-6 lg:grid-cols-3">
           {GROUPS.map((group) => (
             <div key={group.id} className="flex flex-col gap-4">
-              <h3 className="label-mono text-ink">{group.title}</h3>
+              <h3 className="ui-label text-ink">{group.title}</h3>
               {THEME_COLORS.filter((t) => t.group === group.id).map((t) => {
                 const value = colors[t.key];
                 const ok = HEX.test(value);
@@ -279,7 +279,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
         </div>
 
         <div className="flex flex-col gap-4">
-          <h3 className="label-mono text-ink">Fonts</h3>
+          <h3 className="ui-label text-ink">Fonts</h3>
           <div className="grid gap-6 lg:grid-cols-3">
             {THEME_FONTS.map((t) => {
               const changed = fonts[t.key] !== t.default;
@@ -338,7 +338,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
         >
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="label-mono text-ink">Preview</h3>
+              <h3 className="ui-label text-ink">Preview</h3>
               <Button variant="secondary" onClick={closePreview}>
                 Back to controls
               </Button>
@@ -348,7 +348,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
         </dialog>
 
         <div role="region" aria-label="Theme preview" className="hidden flex-col gap-2 lg:flex">
-          <h3 className="label-mono text-ink">Preview</h3>
+          <h3 className="ui-label text-ink">Preview</h3>
           {previewContent}
         </div>
 

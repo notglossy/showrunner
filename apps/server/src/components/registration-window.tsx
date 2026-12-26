@@ -105,7 +105,7 @@ export function RegistrationProvider({
 export function RegistrationTrigger() {
   const { pending, open, panelVisible, onTrigger } = useRegistration();
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {open && !panelVisible && <Badge tone="green">Registration open</Badge>}
       <Button variant="primary" onClick={onTrigger} disabled={pending}>
         Add a display
@@ -127,7 +127,7 @@ export function RegistrationWindow() {
         title="Add a display"
         className="mb-4"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="gray">Shared secret</Badge>
             <Button variant="ghost" size="sm" onClick={hidePanel}>
               Hide
@@ -162,7 +162,7 @@ export function RegistrationWindow() {
           ? 'Open for up to 10 min, closing once you claim a display. Point the app at this server; its code appears under Waiting to be claimed.'
           : 'Opens for 10 minutes. Displays you have already claimed reconnect on their own.'}
       </p>
-      <div className="mt-3 flex items-center justify-end gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
         {open && (
           <Button variant="secondary" size="sm" onClick={closeNow} disabled={pending}>
             Close now

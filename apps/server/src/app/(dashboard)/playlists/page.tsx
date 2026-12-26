@@ -21,7 +21,7 @@ export default async function PlaylistsPage() {
       <PageHeader title="Playlists">
         <Link
           href="/playlists/new"
-          className="label-mono bg-signal hover:bg-ink hover:text-signal-tint inline-flex h-10 items-center rounded px-5 text-white"
+          className="ui-label bg-signal hover:bg-ink hover:text-signal-tint inline-flex h-10 shrink-0 items-center rounded px-5 text-white"
         >
           New playlist
         </Link>
@@ -31,14 +31,14 @@ export default async function PlaylistsPage() {
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="caption-mono border-ink text-subtle border-b text-left">
+            <tr className="ui-caption border-divider text-subtle border-b text-left">
               <th className="pr-3 pb-2 font-normal">Name</th>
               <th className="pr-3 pb-2 font-normal">Screens</th>
               <th className="pr-3 pb-2 font-normal">Loop</th>
               <th className="pr-3 pb-2 font-normal">Devices</th>
             </tr>
           </thead>
-          <tbody className="divide-graphite/30 divide-y">
+          <tbody className="divide-divider divide-y">
             {playlists.map((p) => (
               <tr key={p.id}>
                 <td className="py-2.5 pr-3">

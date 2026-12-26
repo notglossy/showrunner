@@ -60,13 +60,13 @@ export function DeviceCommands({
       </div>
       {claimed && screens.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={pickerId} className="text-ink text-sm font-medium">
+          <label htmlFor={pickerId} className="ui-label text-ink">
             Screen to show once
           </label>
           <div className="flex flex-wrap gap-2">
             <select
               id={pickerId}
-              className={`${inputBase} min-w-48 flex-1`}
+              className={`${inputBase} w-full min-w-0 sm:w-auto sm:min-w-48 sm:flex-1`}
               value={selectedId}
               onChange={(e) => setScreenId(e.target.value)}
             >
@@ -85,11 +85,11 @@ export function DeviceCommands({
           </div>
         </div>
       )}
-      <p className="text-subtle text-xs">
+      <p className="ui-caption text-subtle">
         &ldquo;Show once&rdquo; switches the display without changing its assignment; on a playlist,
         the chosen screen gets one full dwell before rotation resumes.
       </p>
-      <div className="border-graphite/40 mt-1 flex flex-wrap gap-2 border-t pt-3">
+      <div className="border-divider mt-1 flex flex-wrap gap-2 border-t pt-3">
         <Button onClick={() => send({ type: 'openExitMenu' })}>Open exit menu</Button>
         <Button onClick={() => send({ type: 'openSettings' })}>Open Android settings</Button>
         {strict && (
@@ -105,7 +105,7 @@ export function DeviceCommands({
           </Button>
         )}
       </div>
-      <p className="text-subtle text-xs">
+      <p className="ui-caption text-subtle">
         Kiosk commands run on the display itself. The exit menu opens without asking for the PIN
         when sent from here.
       </p>
@@ -139,7 +139,7 @@ export function RenameDevice({ deviceId, name }: { deviceId: string; name: strin
     <form onSubmit={save} className="flex flex-col gap-1">
       <div className="flex gap-2">
         <input
-          className={inputClass}
+          className={`${inputClass} min-w-0 flex-1`}
           value={value}
           onChange={(e) => {
             setValue(e.target.value);

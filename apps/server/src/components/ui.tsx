@@ -25,7 +25,7 @@ export function Card({
   actions?: ReactNode;
 }) {
   return (
-    <section className={cx('border-graphite bg-ground rounded border', className)}>
+    <section className={cx('border-divider bg-ground rounded border', className)}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 px-5 pt-5">
           <h2 className="text-ink text-xl leading-none font-medium">{title}</h2>
@@ -48,7 +48,7 @@ export function Button({ variant = 'secondary', size = 'md', className, ...props
       type="button"
       {...props}
       className={cx(
-        'label-mono inline-flex items-center justify-center gap-2 rounded border whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'ui-label inline-flex items-center justify-center gap-2 rounded border whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         size === 'sm' ? 'h-8 px-3' : 'h-10 px-5',
         variant === 'primary' &&
           'border-signal bg-signal hover:border-ink hover:bg-ink hover:text-signal-tint text-white',
@@ -81,7 +81,7 @@ export function Field({
 }) {
   return (
     <label className={cx('flex flex-col gap-2', className)}>
-      <span className="label-mono text-ink">{label}</span>
+      <span className="ui-label text-ink">{label}</span>
       {children}
       {hint && <span className="text-subtle text-xs">{hint}</span>}
     </label>
@@ -96,7 +96,7 @@ export function StatusDot({
   label: string;
 }) {
   return (
-    <span className="caption-mono text-ink inline-flex items-center gap-2">
+    <span className="ui-caption text-ink inline-flex items-center gap-2">
       {/* Tones differ in fill and outline, not hue alone; the label always carries the meaning. */}
       <span
         className={cx(
@@ -122,12 +122,12 @@ export function Badge({
   return (
     <span
       className={cx(
-        'caption-mono inline-flex h-6 items-center rounded-full border px-2.5 whitespace-nowrap',
-        tone === 'gray' && 'border-well bg-well text-ink',
+        'ui-caption inline-flex h-6 items-center rounded-full border px-2.5 whitespace-nowrap',
+        tone === 'gray' && 'border-divider bg-well text-ink',
         tone === 'blue' && 'border-signal bg-signal text-white',
         tone === 'amber' && 'border-signal-tint bg-signal-tint text-ink',
         tone === 'red' && 'border-danger bg-danger text-white',
-        tone === 'green' && 'border-ink text-ink bg-transparent',
+        tone === 'green' && 'border-divider text-ink bg-transparent',
       )}
     >
       {children}

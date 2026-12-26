@@ -13,7 +13,7 @@ const TABS = [
 export function DesignTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Design" className="border-ink flex gap-1 border-b">
+    <nav aria-label="Design" className="border-divider flex gap-1 border-b">
       {TABS.map((tab) => {
         const active = pathname === tab.href;
         return (
@@ -21,7 +21,7 @@ export function DesignTabs() {
             key={tab.href}
             href={tab.href}
             aria-current={active ? 'page' : undefined}
-            className={`label-mono rounded-t px-4 py-2 transition-colors focus-visible:-outline-offset-2 ${
+            className={`ui-label rounded-t px-4 py-2 transition-colors focus-visible:-outline-offset-2 ${
               active
                 ? 'bg-ink focus-visible:outline-signal-tint text-white'
                 : 'text-subtle hover:bg-well hover:text-ink'

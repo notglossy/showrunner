@@ -27,7 +27,7 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
-      <label className="label-mono text-ink" htmlFor="password">
+      <label className="ui-label text-ink" htmlFor="password">
         Admin password
       </label>
       <input
@@ -42,7 +42,7 @@ export function LoginForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="label-mono bg-signal hover:bg-ink hover:text-signal-tint h-10 rounded px-5 text-white disabled:opacity-50"
+        className="ui-label bg-signal hover:bg-ink hover:text-signal-tint h-10 rounded px-5 text-white disabled:opacity-50"
       >
         {pending ? 'Signing in…' : 'Sign in'}
       </button>

@@ -31,6 +31,7 @@
   --color-subtle: #3d3d3d;
   --color-concrete: #8b8b8b;
   --color-steel: #b9b9b9;
+  --color-divider: #d8d8d8;
   --color-signal: #6136f5;
   --color-signal-tint: #a995ff;
   --color-danger: #8f1a10;
@@ -53,20 +54,17 @@
   }
 }
 
-/* Uppercase mono voice for labels, buttons, badges, nav and table headers. */
-@utility label-mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.33;
-  letter-spacing: -0.24px;
-  text-transform: uppercase;
-  font-weight: 400;
+/* Sentence-case Space Grotesk voice for labels, buttons, badges and nav. */
+@utility ui-label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 500;
 }
 
-@utility caption-mono {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.45;
-  text-transform: uppercase;
-  font-weight: 400;
+@utility ui-caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
 }
