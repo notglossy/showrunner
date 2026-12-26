@@ -346,7 +346,9 @@ export function ScreenEditor({
         </Button>
       </div>
 
-      {/* Both panes stay mounted below xl so editor history and preview/AI state survive switching. */}
+      {/* Both panes stay mounted below xl so editor history and preview/AI state survive switching.
+          The preview collapses instead of using display:none, which would give its iframe a 0x0
+          viewport and break templates that measure themselves on load. */}
       <div className="grid gap-4 xl:grid-cols-2">
         <div
           className={`${mobileView === 'code' ? 'flex' : 'hidden'} min-w-0 flex-col gap-3 xl:flex`}
@@ -378,7 +380,7 @@ export function ScreenEditor({
           </p>
         </div>
         <div
-          className={`${mobileView === 'preview' ? 'flex' : 'hidden'} min-w-0 flex-col gap-3 xl:sticky xl:top-4 xl:flex xl:self-start`}
+          className={`${mobileView === 'preview' ? '' : 'invisible -mt-4 h-0 overflow-hidden'} flex min-w-0 flex-col gap-3 xl:visible xl:sticky xl:top-4 xl:mt-0 xl:h-auto xl:self-start xl:overflow-visible`}
         >
           <ScreenPreview
             html={draft.html}
