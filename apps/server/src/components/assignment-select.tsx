@@ -121,23 +121,22 @@ export function AssignmentSelect({
       </select>
       {dirty && (
         <div>
-          <Button size="sm" variant="primary" onClick={save} disabled={disabled || pending}>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => void save()}
+            disabled={disabled || pending}
+          >
             {pending ? 'Saving…' : 'Apply assignment'}
           </Button>
         </div>
       )}
-      {pending && (
-        <p role="status" className="text-subtle text-xs">
-          Saving assignment…
-        </p>
-      )}
+      {pending && <output className="block text-xs text-subtle">Saving assignment…</output>}
       {!pending && saved && !dirty && (
-        <p role="status" className="text-ink text-xs">
-          Assignment saved.
-        </p>
+        <output className="block text-xs text-ink">Assignment saved.</output>
       )}
       {error && (
-        <p role="alert" className="text-danger text-xs">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}

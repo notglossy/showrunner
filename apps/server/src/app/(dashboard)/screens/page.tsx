@@ -33,13 +33,13 @@ export default async function ScreensPage() {
       <PageHeader title="Screens">
         <Link
           href="/screens/new"
-          className="ui-label bg-signal hover:bg-ink hover:text-signal-tint inline-flex h-10 items-center rounded px-5 text-white"
+          className="inline-flex h-10 items-center rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint"
         >
           New screen
         </Link>
       </PageHeader>
       {hidden > 0 && (
-        <p className="text-subtle mb-3 text-sm">
+        <p className="mb-3 text-sm text-subtle">
           {hidden} built-in {hidden === 1 ? 'screen' : 'screens'} hidden. Show them in{' '}
           <Link href="/settings" className="text-ink underline underline-offset-2">
             Settings
@@ -53,14 +53,14 @@ export default async function ScreensPage() {
         <div>
           <div
             aria-hidden="true"
-            className={`ui-caption border-divider text-subtle hidden border-b pb-2 ${columns}`}
+            className={`hidden border-b border-divider pb-2 ui-caption text-subtle ${columns}`}
           >
             <span>Name</span>
             <span>Source</span>
             <span>Used by</span>
             <span>Updated</span>
           </div>
-          <ul className="divide-divider divide-y">
+          <ul className="divide-y divide-divider">
             {screens.map((s) => {
               const meta = sourceMeta[s.source];
               return (
@@ -78,12 +78,12 @@ export default async function ScreensPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/screens/${s.id}`}
-                        className="text-ink inline-block max-w-full font-medium break-words underline-offset-2 after:absolute after:inset-0 hover:underline"
+                        className="inline-block max-w-full font-medium break-words text-ink underline-offset-2 after:absolute after:inset-0 hover:underline"
                       >
                         {s.name}
                       </Link>
                       {s.description && (
-                        <p className="text-subtle mt-0.5 text-xs break-words">{s.description}</p>
+                        <p className="mt-0.5 text-xs break-words text-subtle">{s.description}</p>
                       )}
                     </div>
                   </div>
@@ -96,13 +96,13 @@ export default async function ScreensPage() {
                     </div>
                     <div className="flex min-w-0 items-center">
                       <dt className="sr-only">Used by</dt>
-                      <dd className="text-subtle break-words lg:text-sm">
+                      <dd className="break-words text-subtle lg:text-sm">
                         {formatScreenUsage(s.displayCount, s.playlistCount)}
                       </dd>
                     </div>
                     <div className="flex min-w-0 items-center">
                       <dt className="sr-only">Updated</dt>
-                      <dd className="text-subtle break-words lg:text-sm">
+                      <dd className="break-words text-subtle lg:text-sm">
                         <TimeAgo iso={s.updatedAt.toISOString()} />
                       </dd>
                     </div>

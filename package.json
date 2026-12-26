@@ -3,7 +3,7 @@
   "license": "MIT",
   "packageManager": "pnpm@10.6.2",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "pnpm --filter @showrunner/server dev",

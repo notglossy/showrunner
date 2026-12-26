@@ -23,8 +23,10 @@ cd apps/android && ./gradlew lintDebug assembleDebug testDebugUnitTest
 ## Rules
 
 - Every API route validates input with Zod and returns typed JSON errors.
-- Server style: Prettier + sorted imports (enforced by `pnpm check`); `/** ... */`
-  on exported lib functions; `docs/screen-authoring.md` stays in sync with data fields.
+- Server style: Oxfmt via `pnpm format` (formatting, grouped imports, and Tailwind
+  sorting; never format `docs/*.md`); typed Oxlint with Vitest rules via `pnpm lint`
+  (warnings are fatal); `/** ... */` on exported lib functions is manual. Keep
+  `docs/screen-authoring.md` in sync with data fields.
 
 ### Android (Kotlin)
 

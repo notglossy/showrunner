@@ -66,19 +66,19 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
       actions={state.customised ? <Badge tone="amber">Customised</Badge> : undefined}
     >
       <div className="space-y-3">
-        <p className="text-subtle text-sm">
+        <p className="text-sm text-subtle">
           The guide the AI follows when it generates or edits a screen. It defaults to
           docs/screen-authoring.md. The theme, downloaded fonts and the reply format are added
           automatically.
         </p>
         {state.defaultChanged && (
-          <p className="border-signal-tint bg-signal-tint text-ink rounded border px-3 py-2 text-sm">
+          <p className="rounded border border-signal-tint bg-signal-tint px-3 py-2 text-sm text-ink">
             The built-in guide changed since you edited this (a ShowRunner update). Reset to get the
             new version, or merge the changes by hand.
           </p>
         )}
         <textarea
-          className="border-graphite bg-ground text-ink focus:border-signal min-h-[28rem] w-full rounded border p-3 font-mono text-xs leading-relaxed outline-none"
+          className="min-h-[28rem] w-full rounded border border-graphite bg-ground p-3 font-mono text-xs leading-relaxed text-ink outline-none focus:border-signal"
           value={text}
           spellCheck={false}
           disabled={pending}
@@ -88,7 +88,7 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
           }}
           aria-label="Agent instructions"
         />
-        <p className="text-subtle text-xs">{text.length.toLocaleString()} characters</p>
+        <p className="text-xs text-subtle">{text.length.toLocaleString()} characters</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             disabled={pending || !dirty}
@@ -109,7 +109,11 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
           </Button>
         </div>
         <SaveBar dirty={dirty} pending={pending} saved={draft.justSaved} error={error}>
-          <Button variant="primary" disabled={pending || !dirty || !text.trim()} onClick={save}>
+          <Button
+            variant="primary"
+            disabled={pending || !dirty || !text.trim()}
+            onClick={() => void save()}
+          >
             Save
           </Button>
         </SaveBar>

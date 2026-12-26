@@ -1,0 +1,25 @@
+{
+  "printWidth": 100,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "ignorePatterns": [
+    ".next/",
+    "out/",
+    "build/",
+    "next-env.d.ts",
+    "node_modules/",
+    "drizzle/",
+    "pnpm-lock.yaml",
+    "coverage/"
+  ],
+  "sortImports": {
+    "groups": ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+    "internalPattern": ["@/"],
+    "sortSideEffects": false
+  },
+  "sortTailwindcss": {
+    "stylesheet": "./src/app/globals.css"
+  },
+  "sortPackageJson": false
+}

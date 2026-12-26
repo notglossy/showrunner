@@ -287,11 +287,11 @@ export function ScreenEditor({
         {(readOnly || recordId) && (
           <div className="flex flex-wrap items-center gap-2 pb-0.5">
             {readOnly ? (
-              <Button variant="primary" onClick={duplicate} disabled={pending}>
+              <Button variant="primary" onClick={() => void duplicate()} disabled={pending}>
                 Duplicate
               </Button>
             ) : (
-              <Button onClick={duplicate} disabled={pending}>
+              <Button onClick={() => void duplicate()} disabled={pending}>
                 Duplicate
               </Button>
             )}
@@ -300,14 +300,14 @@ export function ScreenEditor({
       </div>
       {readOnly && (
         <>
-          <p className="text-subtle text-sm">
+          <p className="text-sm text-subtle">
             Built-in screen: read-only. Duplicate it to make an editable copy.
           </p>
           <ErrorText>{error}</ErrorText>
         </>
       )}
 
-      <div className="flex gap-2 xl:hidden" role="group" aria-label="Editor panel">
+      <fieldset className="flex min-w-0 gap-2 xl:hidden" aria-label="Editor panel">
         <Button
           className="flex-1"
           variant={mobileView === 'code' ? 'primary' : 'secondary'}
@@ -324,7 +324,7 @@ export function ScreenEditor({
         >
           Preview
         </Button>
-      </div>
+      </fieldset>
 
       {/* Both panes stay mounted below xl so editor history and preview/AI state survive switching.
           The preview collapses instead of using display:none, which would give its iframe a 0x0
@@ -344,7 +344,7 @@ export function ScreenEditor({
             />
           )}
           {!readOnly && aiHistory.length > 0 && (
-            <div className="text-subtle flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs text-subtle">
               <Button size="sm" onClick={undoAi}>
                 Undo AI change
               </Button>
@@ -354,7 +354,7 @@ export function ScreenEditor({
             </div>
           )}
           <CodeEditor value={draft.html} onChange={setHtml} readOnly={readOnly} />
-          <p className="text-subtle mt-1 text-xs">
+          <p className="mt-1 text-xs text-subtle">
             Body fragment: one &lt;style&gt;, markup with data-bind attributes, optional
             &lt;script&gt;. See docs/screen-authoring.md.
           </p>
@@ -373,7 +373,7 @@ export function ScreenEditor({
             <Card title={`Preview errors (${previewLogs.length})`}>
               <ul className="flex flex-col gap-1 text-xs">
                 {previewLogs.map((log, i) => (
-                  <li key={i} className="text-danger font-mono">
+                  <li key={i} className="font-mono text-danger">
                     {log.message}
                     {log.line ? ` (line ${log.line})` : ''}
                   </li>
@@ -384,7 +384,7 @@ export function ScreenEditor({
           {recordId && (
             <Card title="Used by">
               {usage.devices.length === 0 && usage.playlists.length === 0 ? (
-                <p className="text-subtle text-sm">Not assigned to any device or playlist.</p>
+                <p className="text-sm text-subtle">Not assigned to any device or playlist.</p>
               ) : (
                 <ul className="flex flex-col gap-1 text-sm">
                   {usage.devices.map((d) => (
@@ -410,7 +410,7 @@ export function ScreenEditor({
               )}
               {!readOnly && (
                 <div className="mt-3 flex justify-end">
-                  <Button variant="danger" size="sm" onClick={remove}>
+                  <Button variant="danger" size="sm" onClick={() => void remove()}>
                     Delete screen
                   </Button>
                 </div>
@@ -429,7 +429,7 @@ export function ScreenEditor({
         >
           <Button
             variant="primary"
-            onClick={save}
+            onClick={() => void save()}
             disabled={pending || !dirty || !draft.name.trim() || !draft.html.trim()}
           >
             {recordId ? 'Save' : 'Create screen'}

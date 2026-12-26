@@ -46,7 +46,7 @@ describe('streamChat', () => {
   });
 
   it('parses SSE chunks, skips comments, separates reasoning from content, and reads usage', async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn<typeof fetch>(async () =>
       sseResponse([
         ': OPENROUTER PROCESSING',
         '',
@@ -219,7 +219,7 @@ describe('generateScreen', () => {
 
   function fakeChat(replies: Partial<ChatResult>[]) {
     const calls: ChatOptions[] = [];
-    const chat = vi.fn(async (options: ChatOptions) => {
+    const chat = vi.fn<typeof streamChat>(async (options) => {
       calls.push(structuredClone({ ...options, onChunk: undefined, signal: undefined }));
       options.onChunk?.({ type: 'content', text: 'x' });
       const next = replies.shift()!;
@@ -278,12 +278,10 @@ describe('generateScreen', () => {
   it('returns remaining problems if the repair still fails, and flags truncation', async () => {
     const bad = `${FENCE}html\n<style>a{}</style><span data-bind="nope.x"></span>\n${FENCE}`;
     const { result } = await run([{ content: bad }, { content: bad, finishReason: 'length' }]);
-    expect(result.type).toBe('result');
-    if (result.type === 'result') {
-      expect(result.attempts).toBe(2);
-      expect(result.problems.join(' ')).toMatch(/nope\.x/);
-      expect(result.problems.join(' ')).toMatch(/cut off/);
-    }
+    if (result.type !== 'result') throw new Error('expected a result event');
+    expect(result.attempts).toBe(2);
+    expect(result.problems.join(' ')).toMatch(/nope\.x/);
+    expect(result.problems.join(' ')).toMatch(/cut off/);
   });
 
   it('errors when the model never returns HTML', async () => {

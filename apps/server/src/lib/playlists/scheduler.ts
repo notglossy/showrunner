@@ -13,7 +13,7 @@ import { playlistItemsFor } from './queries';
 const globalForScheduler = globalThis as unknown as {
   __showrunnerTimers?: Map<string, NodeJS.Timeout>;
 };
-const timers = (globalForScheduler.__showrunnerTimers ??= new Map());
+const timers = (globalForScheduler.__showrunnerTimers ??= new Map<string, NodeJS.Timeout>());
 
 function clearTimer(deviceId: string) {
   const t = timers.get(deviceId);
@@ -92,5 +92,5 @@ export function startScheduler(): void {
 
 /** Cancels every pending rotation timer (used when shutting down or reseeding). */
 export function stopScheduler(): void {
-  for (const id of [...timers.keys()]) clearTimer(id);
+  for (const id of timers.keys()) clearTimer(id);
 }

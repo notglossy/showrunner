@@ -32,7 +32,7 @@ export default async function ScreenPage({ params }: PageProps<'/screens/[id]'>)
           </span>
         }
       >
-        <span className="text-subtle font-mono text-xs">
+        <span className="font-mono text-xs text-subtle">
           {bytes(Buffer.byteLength(screen.html))}
         </span>
       </PageHeader>

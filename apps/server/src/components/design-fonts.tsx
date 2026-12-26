@@ -57,7 +57,7 @@ export function DesignFonts({ fonts }: { fonts: CustomFont[] }) {
 
   return (
     <Card title="Fonts">
-      <p className="text-subtle mb-3 text-sm">
+      <p className="mb-3 text-sm text-subtle">
         Download a family from Google Fonts by its exact name, e.g. Roboto Slab (names are
         case-sensitive). Only the Latin subset is stored on this server; screens and the AI can then
         use it.
@@ -65,7 +65,7 @@ export function DesignFonts({ fonts }: { fonts: CustomFont[] }) {
       <form onSubmit={(e) => void add(e)} className="mb-3 flex flex-wrap gap-2">
         <input
           // ! beats the darker placeholder colour baked into inputBase.
-          className={`${inputBase} placeholder:!text-concrete min-w-0 flex-1`}
+          className={`${inputBase} min-w-0 flex-1 placeholder:!text-concrete`}
           value={family}
           maxLength={64}
           placeholder="e.g. Roboto Slab"
@@ -81,17 +81,17 @@ export function DesignFonts({ fonts }: { fonts: CustomFont[] }) {
       {fonts.length === 0 ? (
         <Empty>No downloaded fonts yet.</Empty>
       ) : (
-        <ul className="divide-divider divide-y">
+        <ul className="divide-y divide-divider">
           {fonts.map((f) => (
             <li key={f.family} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p
-                  className="text-ink truncate text-xl"
+                  className="truncate text-xl text-ink"
                   style={{ fontFamily: `"${f.family}", system-ui` }}
                 >
                   {f.family}
                 </p>
-                <p className="text-subtle text-xs">
+                <p className="text-xs text-subtle">
                   Weights {f.files.map((x) => weightLabel(x.weight)).join(', ')} · {kb(f.bytes)} KB
                 </p>
               </div>

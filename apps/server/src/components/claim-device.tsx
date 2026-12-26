@@ -52,7 +52,7 @@ export function ClaimDevice({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         {!pairingCode && (
           <input
@@ -78,12 +78,12 @@ export function ClaimDevice({
         </Button>
       </div>
       {addedId && (
-        <p role="status" className="text-sm">
+        <output className="block text-sm">
           Display added —{' '}
           <Link className="underline underline-offset-2" href={`/devices/${addedId}`}>
             View display
           </Link>
-        </p>
+        </output>
       )}
       {error && (
         <div role="alert">

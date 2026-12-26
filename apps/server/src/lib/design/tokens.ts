@@ -6,7 +6,14 @@
  */
 
 export type ThemeColorKey =
-  'bg' | 'surface' | 'border' | 'text' | 'textMuted' | 'textFaint' | 'accent' | 'accentText';
+  | 'bg'
+  | 'surface'
+  | 'border'
+  | 'text'
+  | 'textMuted'
+  | 'textFaint'
+  | 'accent'
+  | 'accentText';
 
 export type ThemeFontKey = 'display' | 'body' | 'mono';
 

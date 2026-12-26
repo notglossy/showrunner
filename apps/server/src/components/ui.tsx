@@ -5,7 +5,7 @@ const cx = (...classes: (string | false | null | undefined)[]) => classes.filter
 export function PageHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <h1 className="text-ink text-4xl leading-none font-medium tracking-tight sm:text-5xl">
+      <h1 className="text-4xl leading-none font-medium tracking-tight text-ink sm:text-5xl">
         {title}
       </h1>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -28,7 +28,7 @@ export function Card({
     <section className={cx('border-divider bg-ground rounded border', className)}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 px-5 pt-5">
-          <h2 className="text-ink text-xl leading-none font-medium">{title}</h2>
+          <h2 className="text-xl leading-none font-medium text-ink">{title}</h2>
           {actions}
         </div>
       )}
@@ -83,7 +83,7 @@ export function Field({
     <label className={cx('flex flex-col gap-2', className)}>
       <span className="ui-label text-ink">{label}</span>
       {children}
-      {hint && <span className="text-subtle text-xs">{hint}</span>}
+      {hint && <span className="text-xs text-subtle">{hint}</span>}
     </label>
   );
 }
@@ -96,7 +96,7 @@ export function StatusDot({
   label: string;
 }) {
   return (
-    <span className="ui-caption text-ink inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2 ui-caption text-ink">
       {/* Tones differ in fill and outline, not hue alone; the label always carries the meaning. */}
       <span
         className={cx(
@@ -137,9 +137,9 @@ export function Badge({
 
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
-  return <p className="text-danger text-sm">{children}</p>;
+  return <p className="text-sm text-danger">{children}</p>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-subtle py-6 text-center text-sm">{children}</p>;
+  return <p className="py-6 text-center text-sm text-subtle">{children}</p>;
 }

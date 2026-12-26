@@ -42,13 +42,13 @@ export default async function DeviceLivePage({ params }: PageProps<'/devices/[id
         <DeviceStatus device={toDeviceView(device)} />
         <Link
           href={`/devices/${device.id}`}
-          className="text-subtle ml-3 text-sm underline underline-offset-2"
+          className="ml-3 text-sm text-subtle underline underline-offset-2"
         >
           ← Back to display
         </Link>
       </PageHeader>
-      <p className="text-ink mb-1 text-sm font-medium">{previewLabel}</p>
-      <p className="text-subtle mb-4 text-sm">
+      <p className="mb-1 text-sm font-medium text-ink">{previewLabel}</p>
+      <p className="mb-4 text-sm text-subtle">
         Sandboxed preview rendered with this display&apos;s data and refreshed within about 10
         seconds. It is not a physical mirror of the screen on the device.
       </p>

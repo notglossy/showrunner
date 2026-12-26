@@ -68,5 +68,5 @@ export function CodeEditor({
     }
   }, [value]);
 
-  return <div ref={host} className="border-ink overflow-hidden rounded border bg-white" />;
+  return <div ref={host} className="overflow-hidden rounded border border-ink bg-white" />;
 }

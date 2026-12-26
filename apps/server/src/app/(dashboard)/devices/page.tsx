@@ -48,7 +48,7 @@ export default async function DevicesPage() {
         ) : (
           <div className="lg:overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="ui-caption border-divider text-subtle hidden border-b text-left lg:table-header-group">
+              <thead className="hidden border-b border-divider text-left ui-caption text-subtle lg:table-header-group">
                 <tr>
                   <th className="pr-3 pb-2">Name</th>
                   <th className="pr-3 pb-2">Status</th>
@@ -60,7 +60,7 @@ export default async function DevicesPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-divider block divide-y lg:table-row-group">
+              <tbody className="block divide-y divide-divider lg:table-row-group">
                 {claimed.map((d) => (
                   <tr
                     key={d.id}
@@ -69,16 +69,16 @@ export default async function DevicesPage() {
                     <td className="order-1 min-w-0 break-words lg:py-2.5 lg:pr-3">
                       <Link
                         href={`/devices/${d.id}`}
-                        className="text-ink font-medium underline-offset-2 hover:underline"
+                        className="font-medium text-ink underline-offset-2 hover:underline"
                       >
                         {d.name}
                       </Link>
-                      <div className="text-subtle hidden text-xs lg:block">{d.model}</div>
+                      <div className="hidden text-xs text-subtle lg:block">{d.model}</div>
                     </td>
                     <td className="order-2 lg:py-2.5 lg:pr-3">
                       <DeviceStatus device={d} />
                     </td>
-                    <td className="text-subtle order-4 text-xs lg:py-2.5 lg:pr-3 lg:text-sm">
+                    <td className="order-4 text-xs text-subtle lg:py-2.5 lg:pr-3 lg:text-sm">
                       <TimeAgo iso={d.lastSeenAt} />
                       <span className="lg:hidden"> · {d.model}</span>
                     </td>
@@ -121,23 +121,23 @@ export default async function DevicesPage() {
       </Card>
 
       {unclaimed.length > 0 && (
-        <details className="group border-divider bg-ground mb-4 rounded border">
+        <details className="group mb-4 rounded border border-divider bg-ground">
           <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
-            <span className="text-ink flex flex-wrap items-center gap-2 text-base font-medium">
+            <span className="flex flex-wrap items-center gap-2 text-base font-medium text-ink">
               <span
                 aria-hidden="true"
-                className="text-subtle inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current transition-transform group-open:rotate-90"
+                className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle transition-transform group-open:rotate-90"
               />
               Waiting to be claimed <Badge tone="amber">{unclaimed.length}</Badge>
             </span>
             <span className="ui-caption text-subtle">Pairing codes and claim</span>
           </summary>
-          <div className="border-divider border-t p-4 sm:p-5">
-            <p className="text-subtle mb-3 text-sm">
+          <div className="border-t border-divider p-4 sm:p-5">
+            <p className="mb-3 text-sm text-subtle">
               These displays have registered. Check the pairing code shown on the screen matches
               before claiming.
             </p>
-            <ul className="divide-divider divide-y">
+            <ul className="divide-y divide-divider">
               {unclaimed.map((d) => (
                 <li
                   key={d.id}
@@ -146,11 +146,11 @@ export default async function DevicesPage() {
                   <div className="min-w-0">
                     <Link
                       href={`/devices/${d.id}`}
-                      className="text-ink font-mono text-xl font-semibold tracking-widest break-all underline-offset-4 hover:underline sm:text-2xl"
+                      className="font-mono text-xl font-semibold tracking-widest break-all text-ink underline-offset-4 hover:underline sm:text-2xl"
                     >
                       {d.pairingCode}
                     </Link>
-                    <div className="text-subtle text-xs break-words">
+                    <div className="text-xs break-words text-subtle">
                       {d.model} · registered <TimeAgo iso={d.registeredAt} />
                     </div>
                   </div>
@@ -171,19 +171,19 @@ export default async function DevicesPage() {
         </details>
       )}
 
-      <details className="group border-divider bg-ground rounded border">
-        <summary className="text-ink flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium sm:px-5 [&::-webkit-details-marker]:hidden">
+      <details className="group rounded border border-divider bg-ground">
+        <summary className="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="text-subtle inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current transition-transform group-open:rotate-90"
+              className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle transition-transform group-open:rotate-90"
             />
             Claim by code
           </span>
           <span className="ui-caption text-subtle">Enter a 6-character code</span>
         </summary>
-        <div className="border-divider border-t p-4 sm:p-5">
-          <p className="text-subtle mb-3 text-sm">
+        <div className="border-t border-divider p-4 sm:p-5">
+          <p className="mb-3 text-sm text-subtle">
             Type the 6-character code shown on a display. This works without opening registration.
           </p>
           <ClaimDevice />

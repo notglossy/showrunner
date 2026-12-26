@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type SaveCompletionAction =
-  { type: 'replace'; href: string } | { type: 'refresh' } | { type: 'defer' };
+  | { type: 'replace'; href: string }
+  | { type: 'refresh' }
+  | { type: 'defer' };
 
 let handoffSlot: { key: string; read: () => unknown } | null = null;
 

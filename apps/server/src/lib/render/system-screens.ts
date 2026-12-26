@@ -44,7 +44,7 @@ const SYSTEM_CSS = `
 
 /** Body fragment showing the pairing code for an unclaimed device. */
 export function pairingScreen(pairingCode: string, deviceId: string): string {
-  const boxes = [...pairingCode].map((c) => `<span>${escapeHtml(c)}</span>`).join('');
+  const boxes = Array.from(pairingCode, (c) => `<span>${escapeHtml(c)}</span>`).join('');
   return `${SYSTEM_CSS}
 <div class="sys">
   ${LOGO_SVG}

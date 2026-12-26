@@ -32,7 +32,8 @@
   function emit(event, payload) {
     const set = listeners.get(event);
     if (!set) return;
-    for (const fn of [...set]) {
+    // Snapshot listeners so subscribe/unsubscribe during emit cannot affect this dispatch.
+    for (const fn of Array.from(set)) {
       try {
         fn(payload);
       } catch (err) {
@@ -245,7 +246,7 @@
         goToCurrentScreen();
         break;
       case 'refreshData':
-        refresh();
+        void refresh();
         break;
       default:
         break;

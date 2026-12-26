@@ -145,18 +145,18 @@ export function SettingsForm({
   // Rendered outside Field so the button never sits inside Field's wrapping <label>.
   const defaultHint = (key: keyof KioskSettings, label: string) => {
     if (draft.resetKeys.has(key)) {
-      return <span className="text-subtle text-xs">Will reset to default on save</span>;
+      return <span className="text-xs text-subtle">Will reset to default on save</span>;
     }
     return key in overrides ? (
       <button
         type="button"
-        className="text-subtle text-xs underline underline-offset-2"
+        className="text-xs text-subtle underline underline-offset-2"
         onClick={() => resetField(key, label)}
       >
         Reset to default ({String(defaults[key] ?? 'none')})
       </button>
     ) : (
-      <span className="text-subtle text-xs">Default from environment</span>
+      <span className="text-xs text-subtle">Default from environment</span>
     );
   };
 
@@ -173,22 +173,22 @@ export function SettingsForm({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <Button onClick={search} disabled={query.trim().length < 2}>
+                <Button onClick={(e) => void search(e)} disabled={query.trim().length < 2}>
                   Search
                 </Button>
               </div>
               {results && (
-                <ul className="divide-divider border-divider divide-y rounded border text-sm">
-                  {results.length === 0 && <li className="text-subtle p-2">No matches.</li>}
+                <ul className="divide-y divide-divider rounded border border-divider text-sm">
+                  {results.length === 0 && <li className="p-2 text-subtle">No matches.</li>}
                   {results.map((r) => (
                     <li key={`${r.latitude},${r.longitude}`}>
                       <button
                         type="button"
                         onClick={() => pick(r)}
-                        className="hover:bg-well flex w-full flex-wrap justify-between gap-3 p-2 text-left"
+                        className="flex w-full flex-wrap justify-between gap-3 p-2 text-left hover:bg-well"
                       >
                         <span>{r.label}</span>
-                        <span className="text-subtle text-xs">
+                        <span className="text-xs text-subtle">
                           {r.latitude}, {r.longitude}
                         </span>
                       </button>
@@ -280,7 +280,9 @@ export function SettingsForm({
                 />
                 <datalist id="timezones">
                   {timezones.map((tz) => (
-                    <option key={tz} value={tz} />
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
                   ))}
                 </datalist>
               </Field>
@@ -303,25 +305,25 @@ export function SettingsForm({
 
       <div className="flex min-w-0 flex-col gap-4">
         <Card title="Check">
-          <p className="text-subtle mb-3 text-sm">
+          <p className="mb-3 text-sm text-subtle">
             Fetch current weather and time with the saved settings.
           </p>
-          <Button onClick={checkWeather}>Check weather now</Button>
-          {check && <p className="text-ink mt-3 text-sm">{check}</p>}
+          <Button onClick={() => void checkWeather()}>Check weather now</Button>
+          {check && <p className="mt-3 text-sm text-ink">{check}</p>}
           {/* Open-Meteo data is CC BY 4.0, so the settings page credits it here. */}
-          <p className="text-subtle mt-3 text-xs">
+          <p className="mt-3 text-xs text-subtle">
             <a
               href="https://open-meteo.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-ink underline underline-offset-2"
+              className="underline underline-offset-2 hover:text-ink"
             >
               Weather data by Open-Meteo.com
             </a>
           </p>
         </Card>
         <Card title="About these settings">
-          <p className="text-subtle text-sm">
+          <p className="text-sm text-subtle">
             Values here override the server&apos;s environment variables (WEATHER_LAT, WEATHER_LON,
             WEATHER_UNITS, KIOSK_TIMEZONE). Weather is cached for 10 minutes; saving clears the
             cache and tells every connected display to refresh.

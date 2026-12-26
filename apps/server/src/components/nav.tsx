@@ -41,20 +41,21 @@ export function Nav({ version }: { version?: string }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  async function performLogout() {
+    await api('/api/auth/logout', { method: 'POST' });
+    router.push('/login');
+    router.refresh();
+  }
   function logout() {
-    guardNavigation(async () => {
-      await api('/api/auth/logout', { method: 'POST' });
-      router.push('/login');
-      router.refresh();
-    });
+    guardNavigation(() => void performLogout());
   }
   return (
-    <header className="bg-ink text-steel shrink-0 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:gap-10 md:px-6 md:py-8">
+    <header className="shrink-0 bg-ink text-steel md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:gap-10 md:px-6 md:py-8">
       <div className="flex h-14 items-center justify-between px-4 md:h-auto md:px-0">
         <DraftLink
           href="/devices"
           onNavigate={() => setOpen(false)}
-          className="focus-visible:outline-signal-tint flex"
+          className="flex focus-visible:outline-signal-tint"
         >
           <Logo tone="dark" className="h-4.75 w-auto md:h-6" />
         </DraftLink>
@@ -65,7 +66,7 @@ export function Nav({ version }: { version?: string }) {
           aria-expanded={open}
           aria-controls="main-menu"
           onClick={() => setOpen((o) => !o)}
-          className="focus-visible:outline-signal-tint -mr-2 rounded p-2 text-white md:hidden"
+          className="-mr-2 rounded p-2 text-white focus-visible:outline-signal-tint md:hidden"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             {open ? (
@@ -90,7 +91,7 @@ export function Nav({ version }: { version?: string }) {
                 href={link.href}
                 onNavigate={() => setOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`ui-label focus-visible:outline-signal-tint flex items-center gap-3 rounded p-3 ${active ? 'bg-signal text-white' : 'text-steel hover:bg-gunmetal hover:text-white'}`}
+                className={`flex items-center gap-3 rounded p-3 ui-label focus-visible:outline-signal-tint ${active ? 'bg-signal text-white' : 'text-steel hover:bg-gunmetal hover:text-white'}`}
               >
                 {/* Zero-padded index stays mono as a numeric readout. */}
                 <span
@@ -105,7 +106,7 @@ export function Nav({ version }: { version?: string }) {
           <button
             type="button"
             onClick={logout}
-            className="ui-label text-concrete focus-visible:outline-signal-tint hover:text-white"
+            className="ui-label text-concrete hover:text-white focus-visible:outline-signal-tint"
           >
             Log out
           </button>
@@ -115,7 +116,7 @@ export function Nav({ version }: { version?: string }) {
                 href={`${REPO_URL}/releases/tag/${encodeURIComponent(version)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-concrete focus-visible:outline-signal-tint font-mono text-xs hover:text-white"
+                className="font-mono text-xs text-concrete hover:text-white focus-visible:outline-signal-tint"
               >
                 {version}
               </a>
@@ -126,7 +127,7 @@ export function Nav({ version }: { version?: string }) {
               rel="noopener noreferrer"
               aria-label="ShowRunner on GitHub"
               title="ShowRunner on GitHub"
-              className="text-concrete focus-visible:outline-signal-tint -m-2 rounded p-2 hover:text-white"
+              className="-m-2 rounded p-2 text-concrete hover:text-white focus-visible:outline-signal-tint"
             >
               {/* GitHub mark (Octicons, MIT). */}
               <svg

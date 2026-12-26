@@ -189,7 +189,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
   return (
     <Card title="Theme">
       <div className="flex flex-col gap-6">
-        <p className="text-subtle text-sm">
+        <p className="text-sm text-subtle">
           Colors and fonts screens can use as CSS variables (var(--sr-accent) and friends). The
           built-in screens follow them; your own screens follow them when they use the variables.
         </p>
@@ -197,7 +197,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
         <div className="sticky top-2 z-20 flex lg:hidden">
           <Button
             variant="secondary"
-            className="bg-ground w-full shadow-sm"
+            className="w-full bg-ground shadow-sm"
             aria-expanded={previewOpen}
             aria-controls="theme-preview-dialog"
             onClick={() => setPreviewOpen(true)}
@@ -225,15 +225,15 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                 return (
                   <div key={t.key} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-ink text-sm">{t.label}</span>
+                      <span className="text-sm text-ink">{t.label}</span>
                       {changed && <ChangedMarker />}
                     </div>
-                    <span className="text-subtle text-xs">{t.use}</span>
+                    <span className="text-xs text-subtle">{t.use}</span>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
                         aria-label={`${t.label} color`}
-                        className="border-ink h-10 w-12 shrink-0 cursor-pointer rounded border bg-white p-1"
+                        className="h-10 w-12 shrink-0 cursor-pointer rounded border border-ink bg-white p-1"
                         value={(ok ? value : lastValid[t.key]).toLowerCase()}
                         disabled={pending}
                         onChange={(e) => {
@@ -261,23 +261,22 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                       />
                     </div>
                     {!ok && (
-                      <span id={`hex-hint-${t.key}`} className="text-danger text-xs">
+                      <span id={`hex-hint-${t.key}`} className="text-xs text-danger">
                         Use #rrggbb
                       </span>
                     )}
                     {fieldWarnings.map((w) => (
-                      <p
+                      <output
                         key={`${w.foreground}-${w.background}`}
                         id={`contrast-${w.foreground}-${w.background}`}
-                        role="status"
-                        className="text-danger text-xs"
+                        className="block text-xs text-danger"
                       >
                         Contrast warning (advisory): {w.foregroundLabel} on {w.backgroundLabel} is{' '}
                         {w.ratio.toFixed(2)}:1, below WCAG AA&apos;s {w.minimum}:1 for normal text.
                         Saving is still allowed.
-                      </p>
+                      </output>
                     ))}
-                    <code className="text-subtle font-mono text-xs">{t.cssVar}</code>
+                    <code className="font-mono text-xs text-subtle">{t.cssVar}</code>
                   </div>
                 );
               })}
@@ -296,12 +295,12 @@ export function DesignTheme({ state }: { state: ThemeState }) {
               return (
                 <div key={t.key} className="flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`font-${t.key}`} className="text-ink text-sm">
+                    <label htmlFor={`font-${t.key}`} className="text-sm text-ink">
                       {t.label}
                     </label>
                     {changed && <ChangedMarker />}
                   </div>
-                  <span className="text-subtle text-xs">{t.use}</span>
+                  <span className="text-xs text-subtle">{t.use}</span>
                   <select
                     id={`font-${t.key}`}
                     className={`${inputBase} w-full`}
@@ -324,12 +323,12 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                     ))}
                   </select>
                   <p
-                    className="text-ink text-lg"
+                    className="text-lg text-ink"
                     style={{ fontFamily: stack(fonts[t.key], t.generic) }}
                   >
                     Quick brown fox 0123456789
                   </p>
-                  <code className="text-subtle font-mono text-xs">{t.cssVar}</code>
+                  <code className="font-mono text-xs text-subtle">{t.cssVar}</code>
                 </div>
               );
             })}
@@ -341,7 +340,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           ref={previewDialogRef}
           aria-label="Theme preview"
           onClose={() => setPreviewOpen(false)}
-          className="bg-ground text-ink fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 p-4 sm:p-6 lg:hidden"
+          className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 bg-ground p-4 text-ink sm:p-6 lg:hidden"
         >
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
@@ -354,20 +353,20 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           </div>
         </dialog>
 
-        <div role="region" aria-label="Theme preview" className="hidden flex-col gap-2 lg:flex">
+        <section aria-label="Theme preview" className="hidden flex-col gap-2 lg:flex">
           <h3 className="ui-label text-ink">Preview</h3>
           {previewContent}
-        </div>
+        </section>
 
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant={confirmReset ? 'danger' : 'secondary'}
-            onClick={reset}
+            onClick={() => void reset()}
             disabled={pending}
           >
             {confirmReset ? 'Click again to reset' : 'Reset to defaults'}
           </Button>
-          <span className="text-subtle text-xs">Connected displays reload when you save.</span>
+          <span className="text-xs text-subtle">Connected displays reload when you save.</span>
         </div>
 
         <SaveBar
@@ -377,7 +376,11 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           error={error}
           notice={notice}
         >
-          <Button variant="primary" onClick={save} disabled={pending || !valid || !dirty}>
+          <Button
+            variant="primary"
+            onClick={() => void save()}
+            disabled={pending || !valid || !dirty}
+          >
             Save
           </Button>
         </SaveBar>

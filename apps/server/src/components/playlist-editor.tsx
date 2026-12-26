@@ -167,7 +167,7 @@ export function PlaylistEditor({
             <ol className="flex flex-col gap-2">
               {items.map((item, index) => (
                 <li key={item.key} className="flex flex-wrap items-center gap-2">
-                  <span className="text-subtle w-6 text-right text-sm">{index + 1}.</span>
+                  <span className="w-6 text-right text-sm text-subtle">{index + 1}.</span>
                   <select
                     className={`${inputBase} min-w-48 flex-1`}
                     value={item.screenId}
@@ -179,7 +179,7 @@ export function PlaylistEditor({
                       </option>
                     ))}
                   </select>
-                  <label className="text-subtle flex items-center gap-1 text-sm">
+                  <label className="flex items-center gap-1 text-sm text-subtle">
                     <input
                       className={`${inputBase} w-20`}
                       type="number"
@@ -243,7 +243,11 @@ export function PlaylistEditor({
           created={routing.deferred}
           error={error}
         >
-          <Button variant="primary" onClick={save} disabled={pending || !dirty || !name.trim()}>
+          <Button
+            variant="primary"
+            onClick={() => void save()}
+            disabled={pending || !dirty || !name.trim()}
+          >
             {recordId ? 'Save' : 'Create playlist'}
           </Button>
         </SaveBar>
@@ -253,7 +257,7 @@ export function PlaylistEditor({
         <div className="flex flex-col gap-4">
           <Card title="Assigned to">
             {devices.length === 0 ? (
-              <p className="text-subtle text-sm">
+              <p className="text-sm text-subtle">
                 No devices. Assign it from a device&apos;s page.
               </p>
             ) : (
@@ -267,12 +271,12 @@ export function PlaylistEditor({
                 ))}
               </ul>
             )}
-            <p className="text-subtle mt-3 text-xs">
+            <p className="mt-3 text-xs text-subtle">
               Saving changes restarts rotation on these devices from the current position.
             </p>
           </Card>
           <div className="flex justify-end">
-            <Button variant="danger" size="sm" onClick={remove}>
+            <Button variant="danger" size="sm" onClick={() => void remove()}>
               Delete playlist
             </Button>
           </div>
