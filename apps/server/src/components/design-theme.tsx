@@ -104,9 +104,10 @@ export function DesignTheme({ state }: { state: ThemeState }) {
     }
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       adopt(await api<ThemeState>('/api/design/theme', { method: 'PATCH', body }));
-      setNotice('Saved. Connected displays are reloading.');
+      setNotice('Connected displays are reloading.');
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.detail : String(err));
@@ -122,6 +123,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
     }
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       adopt(await api<ThemeState>('/api/design/theme', { method: 'DELETE' }));
       setConfirmReset(false);
@@ -368,7 +370,13 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           <span className="text-subtle text-xs">Connected displays reload when you save.</span>
         </div>
 
-        <SaveBar dirty={dirty} pending={pending} error={error} notice={notice}>
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          saved={notice !== null}
+          error={error}
+          notice={notice}
+        >
           <Button variant="primary" onClick={save} disabled={pending || !valid || !dirty}>
             Save
           </Button>
