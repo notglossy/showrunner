@@ -43,7 +43,8 @@ export function deviceUrls(deviceId: string): KioskBoot['urls'] {
   };
 }
 
-const BASE_CSS = `
+/** Shared canvas defaults and bundled fonts for devices, editor previews and static thumbnails. */
+export const BASE_CSS = `
 ${fontFaceCss()}
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff}

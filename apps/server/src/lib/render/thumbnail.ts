@@ -1,21 +1,21 @@
 import type { BrowserKioskData } from '@/lib/providers/sample';
 
-const THUMBNAIL_WIDTH = 1280;
-const THUMBNAIL_HEIGHT = 800;
+import { BASE_CSS } from './document';
 
 const MISSING_TEXT = '—';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Thumbnails never load network fonts or other external resources.
-const BASE_THUMBNAIL_CSS = `
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0;width:${THUMBNAIL_WIDTH}px;height:${THUMBNAIL_HEIGHT}px;overflow:hidden;background:#000;color:#f2f2f2;-webkit-font-smoothing:antialiased}
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-img:not([src]){display:none}
-`;
-
+// Preserve the animation name: disabling it would leave fade-ins at opacity zero.
 const STATIC_OVERRIDE_CSS = `
-*,*::before,*::after{animation:none!important;transition:none!important}
+img:not([src]){display:none}
+*,*::before,*::after {
+  animation-duration:0s!important;
+  animation-delay:0s!important;
+  animation-iteration-count:1!important;
+  animation-fill-mode:forwards!important;
+  animation-play-state:running!important;
+  transition:none!important;
+}
 `;
 
 const BLOCKED_TAGS: Record<string, true> = {
@@ -95,18 +95,21 @@ export function isSafeThumbnailResourceUrl(value: string): boolean {
 
 /** Strips @import and non-local url() targets from CSS so styles cannot reference remote content. */
 export function sanitizeThumbnailCss(css: string): string {
-  return css
-    .replace(/@import\b[^;]*(?:;|$)/gi, '')
-    .replace(/expression\s*\(/gi, 'none(')
-    .replace(/javascript\s*:/gi, '')
-    .replace(/url\(\s*(['"]?)([^'")]*?)\1\s*\)/gi, (_match, _quote: string, target: string) => {
-      const trimmed = target.trim();
-      return isSafeThumbnailResourceUrl(trimmed) && trimmed.startsWith('data:image/')
-        ? `url("${trimmed}")`
-        : trimmed.startsWith('#')
-          ? `url(${trimmed})`
-          : 'url("")';
-    });
+  return (
+    css
+      // Consume the whole import target first: font weight lists can contain semicolons.
+      .replace(/@import\s*(?:url\([^)]*\)|"[^"]*"|'[^']*')[^;{}]*(?:;|$)/gi, '')
+      .replace(/expression\s*\(/gi, 'none(')
+      .replace(/javascript\s*:/gi, '')
+      .replace(/url\(\s*(['"]?)([^'")]*?)\1\s*\)/gi, (_match, _quote: string, target: string) => {
+        const trimmed = target.trim();
+        return isSafeThumbnailResourceUrl(trimmed) && trimmed.startsWith('data:image/')
+          ? `url("${trimmed}")`
+          : trimmed.startsWith('#')
+            ? `url(${trimmed})`
+            : 'url("")';
+      })
+  );
 }
 
 function applyThumbnailBindings(root: DocumentFragment, sample: BrowserKioskData): void {
@@ -209,12 +212,12 @@ export function renderScreenThumbnailDocument(
     );
     if (!visible) return null;
 
-    const css = `${BASE_THUMBNAIL_CSS}\n${sanitizeThumbnailCss(designCss)}`.replaceAll(
-      '<',
-      '\\3c ',
-    );
-    return `<!doctype html><html><head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+    // Only server-generated design CSS may keep its local @font-face URLs.
+    // The template's own styles have already passed through sanitizeThumbnailFragment.
+    const css = BASE_CSS + designCss.replaceAll('<', '\\3c ');
+    return `<!doctype html><html lang="en" data-viewer="preview"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
 <style>${css}</style></head><body>${template.innerHTML}<style>${STATIC_OVERRIDE_CSS}</style></body></html>`;
   } catch {
     return null;

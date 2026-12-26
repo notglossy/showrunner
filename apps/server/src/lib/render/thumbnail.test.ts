@@ -94,6 +94,101 @@ describe('thumbnail sanitization rules', () => {
     );
   });
 
+  it.each([
+    'url("https://fonts.googleapis.com/css2?family=Inter:wght@400;700")',
+    'url(https://fonts.googleapis.com/css2?family=Inter:wght@400;700)',
+    "'https://fonts.googleapis.com/css2?family=Inter:wght@400;700'",
+  ])('preserves styles after a multi-weight import: %s', (target) => {
+    const rules = 'main{background:blue;font-size:100px}';
+    expect(sanitizeThumbnailCss(`@import ${target};${rules}`)).toBe(rules);
+  });
+
+  it('applies sample bindings and strips active content before emitting the protected document', () => {
+    // Node has no HTML parser. Model the parsed nodes of this one flat template and
+    // serialize their actual mutations so the test exercises the production sanitizer.
+    function element(localName: string, attrs: Record<string, string>, textContent = '') {
+      return {
+        nodeType: 1,
+        localName,
+        textContent,
+        removed: false,
+        remove() {
+          this.removed = true;
+        },
+        get attributes() {
+          return Object.entries(attrs).map(([name, value]) => ({ name, value }));
+        },
+        getAttribute: (name: string) => attrs[name] ?? null,
+        removeAttribute(name: string) {
+          delete attrs[name];
+        },
+        toggleAttribute(name: string, enabled: boolean) {
+          if (enabled) attrs[name] = '';
+          else delete attrs[name];
+        },
+        get outerHTML() {
+          const attributes = this.attributes
+            .map(({ name, value }) => ` ${name}="${value}"`)
+            .join('');
+          return `<${localName}${attributes}>${this.textContent}</${localName}>`;
+        },
+      };
+    }
+    const nodes = [
+      element('style', {}, '@import url("https://external.example/wght@400;700");p{color:blue}'),
+      element('script', {}, 'runScript()'),
+      element('p', { 'data-bind': 'time.hhmm', onclick: 'runHandler()' }),
+      element('a', { href: 'https://external.example/', title: 'Keep me' }, 'Link'),
+    ];
+    const html = nodes.map((node) => node.outerHTML).join('');
+    const content = {
+      childNodes: [] as typeof nodes,
+      querySelectorAll(selector: string) {
+        return this.childNodes.filter(
+          (node) =>
+            !node.removed &&
+            (selector === '*' ||
+              selector === node.localName ||
+              (selector.startsWith('[') && node.getAttribute(selector.slice(1, -1)) !== null)),
+        );
+      },
+    };
+    const template = {
+      content,
+      set innerHTML(value: string) {
+        if (value === html) content.childNodes = nodes;
+      },
+      get innerHTML() {
+        return content
+          .querySelectorAll('*')
+          .map((node) => node.outerHTML)
+          .join('');
+      },
+    };
+    const doc = { createElement: () => template } as unknown as Document;
+    const designCss = '@font-face{font-family:"Local";src:url("/kiosk/custom-fonts/local.woff2")}';
+    const result = renderScreenThumbnailDocument({ html, sample: samplePayload(), designCss }, doc);
+    expect(result).toBeTruthy();
+    const policy = result!.match(
+      /<meta http-equiv="Content-Security-Policy" content="default-src 'none';[^>]*>/,
+    );
+    expect(policy).not.toBeNull();
+    expect(policy![0]).toContain("font-src 'self';");
+    expect(policy!.index).toBeLessThan(result!.indexOf('<style>'));
+    expect(result).toContain('/kiosk/fonts/space-grotesk.woff2');
+    expect(result).toContain('/kiosk/fonts/jetbrains-mono.woff2');
+    expect(result).toContain(designCss);
+    expect(result).toContain('<style>p{color:blue}</style>');
+    expect(result).not.toMatch(/animation:\s*none/);
+    expect(result).toContain('animation-duration:0s!important');
+    expect(result).toContain('animation-delay:0s!important');
+    expect(result).toContain('animation-iteration-count:1!important');
+    expect(result).toContain('animation-fill-mode:forwards!important');
+    expect(result).toContain('<p data-bind="time.hhmm">2:15</p>');
+    expect(result).toContain('<a title="Keep me">Link</a>');
+    expect(result).not.toMatch(/<script|runScript|onclick|runHandler|external\.example/i);
+  });
+
   it('returns null without a browser document rather than executing template markup', () => {
     const result = renderScreenThumbnailDocument({
       html: '<p>hi</p>',
