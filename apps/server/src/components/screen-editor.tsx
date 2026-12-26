@@ -12,8 +12,9 @@ import { isReadOnlyScreen } from '@/lib/screens/read-only';
 import { AiPanel, type AiResult } from './ai-panel';
 import { CodeEditor } from './code-editor';
 import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
+import { SaveBar } from './save-bar';
 import { type PreviewLog, ScreenPreview } from './screen-preview';
-import { Badge, Button, Card, ErrorText, Field, inputClass } from './ui';
+import { Button, Card, ErrorText, Field, inputClass } from './ui';
 import {
   consumeCreatedHandoff,
   createdHandoffKey,
@@ -283,49 +284,28 @@ export function ScreenEditor({
             disabled={readOnly}
           />
         </Field>
-        <div className="flex flex-wrap items-center gap-2 pb-0.5">
-          {readOnly ? (
-            <Button variant="primary" onClick={duplicate} disabled={pending}>
-              Duplicate
-            </Button>
-          ) : (
-            <>
-              <span role="status" aria-live="polite" className="flex items-center gap-2">
-                {pending ? (
-                  <Badge tone="blue">Saving…</Badge>
-                ) : (
-                  <>
-                    {routing.deferred && <Badge tone="green">Created</Badge>}
-                    {dirty ? (
-                      <Badge tone="amber">Unsaved changes</Badge>
-                    ) : justSaved ? (
-                      <Badge tone="green">Saved</Badge>
-                    ) : null}
-                  </>
-                )}
-              </span>
-              {recordId && (
-                <Button onClick={duplicate} disabled={pending}>
-                  Duplicate
-                </Button>
-              )}
-              <Button
-                variant="primary"
-                onClick={save}
-                disabled={pending || !dirty || !draft.name.trim() || !draft.html.trim()}
-              >
-                {pending ? 'Saving…' : recordId ? 'Save' : 'Create screen'}
+        {(readOnly || recordId) && (
+          <div className="flex flex-wrap items-center gap-2 pb-0.5">
+            {readOnly ? (
+              <Button variant="primary" onClick={duplicate} disabled={pending}>
+                Duplicate
               </Button>
-            </>
-          )}
-        </div>
+            ) : (
+              <Button onClick={duplicate} disabled={pending}>
+                Duplicate
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       {readOnly && (
-        <p className="text-subtle text-sm">
-          Built-in screen: read-only. Duplicate it to make an editable copy.
-        </p>
+        <>
+          <p className="text-subtle text-sm">
+            Built-in screen: read-only. Duplicate it to make an editable copy.
+          </p>
+          <ErrorText>{error}</ErrorText>
+        </>
       )}
-      <ErrorText>{error}</ErrorText>
 
       <div className="flex gap-2 xl:hidden" role="group" aria-label="Editor panel">
         <Button
@@ -439,6 +419,23 @@ export function ScreenEditor({
           )}
         </div>
       </div>
+      {!readOnly && (
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          saved={justSaved}
+          created={routing.deferred}
+          error={error}
+        >
+          <Button
+            variant="primary"
+            onClick={save}
+            disabled={pending || !dirty || !draft.name.trim() || !draft.html.trim()}
+          >
+            {recordId ? 'Save' : 'Create screen'}
+          </Button>
+        </SaveBar>
+      )}
     </div>
   );
 }

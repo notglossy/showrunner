@@ -16,7 +16,9 @@ import {
   type ThemeState,
 } from '@/lib/design/tokens';
 
-import { Button, Card, ErrorText, inputBase } from './ui';
+import { useDraftNavigationGuard } from './draft-navigation';
+import { SaveBar } from './save-bar';
+import { Button, Card, inputBase } from './ui';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const GROUPS: { id: ThemeGroup; title: string }[] = [
@@ -71,8 +73,11 @@ export function DesignTheme({ state }: { state: ThemeState }) {
 
   const valid = THEME_COLORS.every((t) => HEX.test(colors[t.key]));
   const dirty =
+    !valid ||
     THEME_COLORS.some((t) => colors[t.key].toLowerCase() !== saved.colors[t.key]) ||
     THEME_FONTS.some((t) => fonts[t.key] !== saved.fonts[t.key]);
+
+  useDraftNavigationGuard(dirty);
 
   const touch = () => {
     setNotice(null);
@@ -99,9 +104,10 @@ export function DesignTheme({ state }: { state: ThemeState }) {
     }
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       adopt(await api<ThemeState>('/api/design/theme', { method: 'PATCH', body }));
-      setNotice('Saved. Connected displays are reloading.');
+      setNotice('Connected displays are reloading.');
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.detail : String(err));
@@ -117,6 +123,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
     }
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       adopt(await api<ThemeState>('/api/design/theme', { method: 'DELETE' }));
       setConfirmReset(false);
@@ -352,13 +359,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           {previewContent}
         </div>
 
-        {error && <ErrorText>{error}</ErrorText>}
-        {notice && <p className="text-subtle text-sm">{notice}</p>}
-
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={save} disabled={pending || !valid || !dirty}>
-            {pending ? 'Saving…' : 'Save'}
-          </Button>
           <Button
             variant={confirmReset ? 'danger' : 'secondary'}
             onClick={reset}
@@ -368,6 +369,18 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           </Button>
           <span className="text-subtle text-xs">Connected displays reload when you save.</span>
         </div>
+
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          saved={notice !== null}
+          error={error}
+          notice={notice}
+        >
+          <Button variant="primary" onClick={save} disabled={pending || !valid || !dirty}>
+            Save
+          </Button>
+        </SaveBar>
       </div>
     </Card>
   );

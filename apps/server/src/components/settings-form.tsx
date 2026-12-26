@@ -19,7 +19,9 @@ import type { GeocodeResult } from '@/lib/settings/geocode';
 import type { KioskSettings, SettingsOverrides } from '@/lib/settings/service';
 
 import { useDraftNavigationGuard } from './draft-navigation';
-import { Button, Card, ErrorText, Field, inputBase, inputClass } from './ui';
+import { SaveBar } from './save-bar';
+import { settingsFeedback, type SettingsNotice } from './settings-feedback';
+import { Button, Card, Field, inputBase, inputClass } from './ui';
 
 export function SettingsForm({
   effective,
@@ -36,7 +38,7 @@ export function SettingsForm({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<SettingsNotice | null>(null);
   const [pending, setPending] = useState(false);
   const [check, setCheck] = useState<string | null>(null);
   const timezones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
@@ -74,9 +76,10 @@ export function SettingsForm({
       ...(result.timezone ? { timezone: result.timezone } : {}),
     });
     setResults(null);
-    setNotice(
-      `Filled in ${result.label}${result.timezone ? ` (timezone ${result.timezone})` : ''}. Save to apply.`,
-    );
+    setNotice({
+      kind: 'info',
+      message: `Filled in ${result.label}${result.timezone ? ` (timezone ${result.timezone})` : ''}. Save to apply.`,
+    });
   }
 
   async function patch(
@@ -95,7 +98,7 @@ export function SettingsForm({
       });
       setDraft((current) => rebaseSettingsDraft(current, submittedDraft, next.effective));
       setSaved(next.effective);
-      setNotice(message);
+      setNotice({ kind: 'saved', message });
       router.refresh();
     } catch (err) {
       // Keep the draft and staged resets so the owner can fix or retry a failed save.
@@ -109,10 +112,10 @@ export function SettingsForm({
     event.preventDefault();
     if (pending) return;
     if (!dirty) {
-      setNotice('No changes to save.');
+      setNotice({ kind: 'info', message: 'No changes to save.' });
       return;
     }
-    void patch(patchBody, draft, 'Saved. Connected displays are refreshing their data.');
+    void patch(patchBody, draft, 'Connected displays are refreshing their data.');
   }
 
   async function checkWeather() {
@@ -133,9 +136,10 @@ export function SettingsForm({
   const resetField = (key: keyof KioskSettings, label: string) => {
     setDraft((d) => resetSettingsField(d, defaults, key));
     setError(null);
-    setNotice(
-      `${label} set to the default (${String(defaults[key] ?? 'none')}) in draft. Click Save settings to apply.`,
-    );
+    setNotice({
+      kind: 'info',
+      message: `${label} set to the default (${String(defaults[key] ?? 'none')}) in draft. Click Save settings to apply.`,
+    });
   };
 
   // Rendered outside Field so the button never sits inside Field's wrapping <label>.
@@ -285,13 +289,16 @@ export function SettingsForm({
           </div>
         </Card>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          error={error}
+          {...settingsFeedback(notice, dirty, error)}
+        >
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? 'Saving…' : 'Save settings'}
+            Save settings
           </Button>
-          {notice && <span className="text-subtle text-sm">{notice}</span>}
-        </div>
-        <ErrorText>{error}</ErrorText>
+        </SaveBar>
       </form>
 
       <div className="flex min-w-0 flex-col gap-4">

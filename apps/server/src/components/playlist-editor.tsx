@@ -9,7 +9,8 @@ import type { PlaylistView } from '@/lib/playlists/service';
 
 import type { Option } from './assignment-select';
 import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
-import { Badge, Button, Card, Empty, ErrorText, Field, inputBase, inputClass } from './ui';
+import { SaveBar } from './save-bar';
+import { Button, Card, Empty, Field, inputBase, inputClass } from './ui';
 import {
   consumeCreatedHandoff,
   createdHandoffKey,
@@ -157,25 +158,7 @@ export function PlaylistEditor({
               required
             />
           </Field>
-          <span role="status" aria-live="polite" className="flex items-center gap-2">
-            {pending ? (
-              <Badge tone="blue">Saving…</Badge>
-            ) : (
-              <>
-                {routing.deferred && <Badge tone="green">Created</Badge>}
-                {dirty ? (
-                  <Badge tone="amber">Unsaved changes</Badge>
-                ) : justSaved ? (
-                  <Badge tone="green">Saved</Badge>
-                ) : null}
-              </>
-            )}
-          </span>
-          <Button variant="primary" onClick={save} disabled={pending || !dirty || !name.trim()}>
-            {pending ? 'Saving…' : recordId ? 'Save' : 'Create playlist'}
-          </Button>
         </div>
-        <ErrorText>{error}</ErrorText>
 
         <Card title={`Screens · ${items.length} · ${duration(total)} per loop`}>
           {items.length === 0 ? (
@@ -252,6 +235,18 @@ export function PlaylistEditor({
             </Button>
           </div>
         </Card>
+
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          saved={justSaved}
+          created={routing.deferred}
+          error={error}
+        >
+          <Button variant="primary" onClick={save} disabled={pending || !dirty || !name.trim()}>
+            {recordId ? 'Save' : 'Create playlist'}
+          </Button>
+        </SaveBar>
       </div>
 
       {recordId && (

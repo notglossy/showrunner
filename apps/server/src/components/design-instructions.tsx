@@ -6,29 +6,38 @@ import { useState } from 'react';
 import { api, ApiClientError } from '@/lib/client/api';
 import type { InstructionsState } from '@/lib/design/tokens';
 
-import { Badge, Button, Card, ErrorText } from './ui';
+import { useDraftNavigationGuard } from './draft-navigation';
+import { type InstructionsDraft, reduceInstructionsDraft } from './instructions-draft';
+import { SaveBar } from './save-bar';
+import { Badge, Button, Card } from './ui';
 
 export function DesignInstructions({ state }: { state: InstructionsState }) {
   const router = useRouter();
-  const [text, setText] = useState(state.text);
-  // Re-sync when the server state changes (after save/reset refresh).
+  const [draft, setDraft] = useState<InstructionsDraft>(() => ({
+    text: state.text,
+    baseline: state.text,
+    justSaved: false,
+  }));
+  // Rebase on refreshed props without clobbering unsaved edits.
   const [seen, setSeen] = useState(state.text);
   if (seen !== state.text) {
     setSeen(state.text);
-    setText(state.text);
+    setDraft((d) => reduceInstructionsDraft(d, { type: 'prop', serverText: state.text }));
   }
   const [pending, setPending] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const dirty = text !== state.text;
+  const text = draft.text;
+  const dirty = draft.text !== draft.baseline;
+  useDraftNavigationGuard(dirty || pending);
 
   async function run(fn: () => Promise<InstructionsState>) {
     setError(null);
     setPending(true);
     try {
-      await fn();
-      // The render-time sync adopts the refreshed `state` prop.
+      const result = await fn();
+      setDraft((d) => reduceInstructionsDraft(d, { type: 'saved', serverText: result.text }));
       setConfirmReset(false);
       router.refresh();
     } catch (err) {
@@ -74,28 +83,23 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
           spellCheck={false}
           disabled={pending}
           onChange={(e) => {
-            setText(e.target.value);
+            setDraft((d) => reduceInstructionsDraft(d, { type: 'edit', text: e.target.value }));
             setConfirmReset(false);
           }}
           aria-label="Agent instructions"
         />
         <p className="text-subtle text-xs">{text.length.toLocaleString()} characters</p>
-        <ErrorText>{error}</ErrorText>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={pending || !dirty || !text.trim()} onClick={save}>
-            Save
+          <Button
+            disabled={pending || !dirty}
+            onClick={() => {
+              setDraft((d) => reduceInstructionsDraft(d, { type: 'discard' }));
+              setError(null);
+              setConfirmReset(false);
+            }}
+          >
+            Discard changes
           </Button>
-          {dirty && (
-            <Button
-              disabled={pending}
-              onClick={() => {
-                setText(state.text);
-                setError(null);
-              }}
-            >
-              Discard changes
-            </Button>
-          )}
           <Button
             variant={confirmReset ? 'danger' : 'secondary'}
             disabled={pending || !state.customised}
@@ -104,6 +108,11 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
             {confirmReset ? 'Click again to reset' : 'Reset to default'}
           </Button>
         </div>
+        <SaveBar dirty={dirty} pending={pending} saved={draft.justSaved} error={error}>
+          <Button variant="primary" disabled={pending || !dirty || !text.trim()} onClick={save}>
+            Save
+          </Button>
+        </SaveBar>
       </div>
     </Card>
   );
