@@ -60,7 +60,10 @@ export async function streamChat(options: ChatOptions): Promise<ChatResult> {
     const text = await res.text().catch(() => '');
     let message = text.slice(0, 500) || res.statusText;
     try {
-      const body = JSON.parse(text);
+      const body = JSON.parse(text) as {
+        error?: { message?: string };
+        message?: string;
+      } | null;
       message = body?.error?.message ?? body?.message ?? message;
     } catch {
       // not JSON
@@ -85,7 +88,7 @@ export async function streamChat(options: ChatOptions): Promise<ChatResult> {
       }[];
     };
     try {
-      json = JSON.parse(data);
+      json = JSON.parse(data) as typeof json;
     } catch {
       return;
     }

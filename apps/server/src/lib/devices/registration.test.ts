@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
 import { NextRequest } from 'next/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   GET as getRegistration,
@@ -99,25 +98,31 @@ describe('registration window', () => {
     expect((await put(true, {})).status).toBe(401);
 
     await inWindowModeAsync(async () => {
-      const opened = await (await put(true)).json();
+      type Body = { registration: { mode: string; open: boolean; closesAt: number | null } };
+      const opened = (await (await put(true)).json()) as Body;
       expect(opened.registration).toMatchObject({ mode: 'window', open: true });
       expect(opened.registration.closesAt).not.toBeNull();
-      const read = await (
+      const read = (await (
         await getRegistration(new NextRequest(url, { headers: admin }), undefined as never)
-      ).json();
+      ).json()) as Body;
       expect(read.registration.open).toBe(true);
-      const closed = await (await put(false)).json();
+      const closed = (await (await put(false)).json()) as Body;
       expect(closed.registration).toEqual({ mode: 'window', open: false, closesAt: null });
     });
 
     // Secret mode: the window is irrelevant, so opening it changes nothing in the reply.
-    const inSecretMode = await (await put(true)).json();
+    const inSecretMode = (await (await put(true)).json()) as {
+      registration: { mode: string; open: boolean; closesAt: number | null };
+    };
     expect(inSecretMode.registration).toEqual({ mode: 'secret', open: true, closesAt: null });
   });
 
   it('reports secret mode as always open, and the health endpoint carries the status', async () => {
     expect(registrationStatus()).toEqual({ mode: 'secret', open: true, closesAt: null });
-    const body = await health().json();
+    const body = (await health().json()) as {
+      ok: boolean;
+      registration: { mode: string; open: boolean };
+    };
     expect(body).toMatchObject({ ok: true, registration: { mode: 'secret', open: true } });
     inWindowMode(() => {
       openRegistrationWindow();

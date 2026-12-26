@@ -2,11 +2,11 @@
 # Build context is the repo root (pnpm workspace):
 #   docker build -f apps/server/Dockerfile .
 
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
+RUN npm install --global pnpm@10.6.2
 WORKDIR /repo
 
 FROM base AS deps

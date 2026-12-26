@@ -104,14 +104,20 @@ Everything is environment variables, read by `docker compose` from `.env`.
 
 ## Development
 
-Server: Node 22 and pnpm 10 (`corepack enable`). To run the container from your checkout instead
-of the released image: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d`.
+Server: Node 26 and pnpm 10.6.2 (`npm install -g pnpm@10.6.2`). To run the container from your
+checkout instead of the released image:
+`docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d`.
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:3000
-pnpm check    # format, lint, typecheck, tests with coverage, build
+pnpm format   # Oxfmt formatting plus grouped imports and Tailwind sorting (skips docs/*.md)
+pnpm lint     # typed Oxlint + Vitest rules (apps/server/.oxlintrc.json), warnings fatal
+pnpm check    # format check, lint, typecheck, tests with coverage, build
 ```
+
+`pnpm lint` uses `oxlint-tsgolint` for typed checks. JSDoc on exported lib functions remains a manual
+convention; grouped imports and Tailwind classes are sorted by `pnpm format` (Oxfmt).
 
 Android: open `apps/android` in Android Studio, or from the shell with its bundled JDK:
 

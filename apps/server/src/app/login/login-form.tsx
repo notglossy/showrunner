@@ -20,29 +20,41 @@ export function LoginForm({ next }: { next: string }) {
       window.location.assign(next);
       return;
     }
-    const body = await res.json().catch(() => null);
-    setError(body?.error?.message ?? 'Login failed');
+    const body: unknown = await res.json().catch(() => null);
+    const message =
+      typeof body === 'object' &&
+      body !== null &&
+      'error' in body &&
+      typeof body.error === 'object' &&
+      body.error !== null &&
+      'message' in body.error &&
+      typeof body.error.message === 'string'
+        ? body.error.message
+        : null;
+    setError(message ?? 'Login failed');
     setPending(false);
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-3">
       <label className="ui-label text-ink" htmlFor="password">
         Admin password
       </label>
+      {/* oxlint-disable jsx-a11y/no-autofocus -- Single-field login form; focusing the sole password input on mount is intentional and does not skip other controls. */}
       <input
         id="password"
         name="password"
         type="password"
         autoFocus
         required
-        className="border-ink h-10 rounded border bg-white px-3 text-sm"
+        className="h-10 rounded border border-ink bg-white px-3 text-sm"
       />
-      {error && <p className="text-danger text-sm">{error}</p>}
+      {/* oxlint-enable jsx-a11y/no-autofocus */}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <button
         type="submit"
         disabled={pending}
-        className="ui-label bg-signal hover:bg-ink hover:text-signal-tint h-10 rounded px-5 text-white disabled:opacity-50"
+        className="h-10 rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint disabled:opacity-50"
       >
         {pending ? 'Signing in…' : 'Sign in'}
       </button>

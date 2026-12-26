@@ -1,8 +1,0 @@
-.next/
-out/
-build/
-next-env.d.ts
-node_modules/
-drizzle/
-pnpm-lock.yaml
-coverage/

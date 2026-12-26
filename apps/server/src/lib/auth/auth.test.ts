@@ -61,7 +61,9 @@ describe('device auth', () => {
 
   it('requires the shared secret header for registration', () => {
     expect(() => requireSharedSecret(req())).toThrow(/x-kiosk-secret/);
-    expect(() => requireSharedSecret(req({ 'x-kiosk-secret': 'nope' }))).toThrow();
+    expect(() => requireSharedSecret(req({ 'x-kiosk-secret': 'nope' }))).toThrow(
+      /Missing or invalid x-kiosk-secret header/,
+    );
     expect(() =>
       requireSharedSecret(req({ 'x-kiosk-secret': 'test-device-secret' })),
     ).not.toThrow();
@@ -87,7 +89,7 @@ describe('device auth', () => {
         req({ cookie: `showrunner_device=${b.device.id}.${a.token}` }),
         b.device.id,
       ),
-    ).toThrow();
+    ).toThrow(/Missing or invalid device token/);
   });
 
   afterEach(() => vi.useRealTimers());
@@ -115,12 +117,16 @@ describe('device auth', () => {
     expect(requireDevice(bearer(second.token), first.device.id).id).toBe(first.device.id);
 
     vi.advanceTimersByTime(PREVIOUS_TOKEN_GRACE_MS + 1);
-    expect(() => requireDevice(bearer(first.token), first.device.id)).toThrow();
+    expect(() => requireDevice(bearer(first.token), first.device.id)).toThrow(
+      /Missing or invalid device token/,
+    );
     expect(requireDevice(bearer(second.token), first.device.id).id).toBe(first.device.id);
 
     // Only one previous token is honoured: after another rotation the first token is gone for good.
     const third = reRegister(first.device.id);
-    expect(() => requireDevice(bearer(first.token), first.device.id)).toThrow();
+    expect(() => requireDevice(bearer(first.token), first.device.id)).toThrow(
+      /Missing or invalid device token/,
+    );
     expect(requireDevice(bearer(second.token), first.device.id).id).toBe(first.device.id);
     expect(requireDevice(bearer(third.token), first.device.id).id).toBe(first.device.id);
   });

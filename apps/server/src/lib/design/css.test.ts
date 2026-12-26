@@ -59,7 +59,7 @@ describe('designCss with a downloaded font', () => {
   it('declares the font before the theme, and the theme blocks deleting it', async () => {
     const fileUrl = 'https://fonts.gstatic.com/s/lobster/v1/a.woff2';
     const fakeFetch = (async (input: string | URL | Request) => {
-      const url = String(input);
+      const url = input instanceof Request ? input.url : String(input);
       if (url.includes(':wght@')) return new Response('', { status: 400 });
       if (url.startsWith('https://fonts.googleapis.com/'))
         return new Response(

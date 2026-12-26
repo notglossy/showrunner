@@ -104,7 +104,7 @@ describe('provider cache', () => {
   });
 
   it('caches within the TTL and de-duplicates concurrent fetches', async () => {
-    const impl = vi.fn(async () => 42);
+    const impl = vi.fn<() => Promise<number>>(async () => 42);
     const p = makeProvider(impl);
     const [a, b] = await Promise.all([resolveProvider(p, ctx()), resolveProvider(p, ctx())]);
     expect([a, b, await resolveProvider(p, ctx())]).toEqual([42, 42, 42]);
@@ -127,7 +127,9 @@ describe('provider cache', () => {
   });
 
   it('caches per device for device-scoped providers', async () => {
-    const impl = vi.fn(async (c: { device: Device }) => c.device.id.length);
+    const impl = vi.fn<(c: { device: Device }) => Promise<number>>(
+      async (c: { device: Device }) => c.device.id.length,
+    );
     const p: DataProvider<'d', number> = {
       key: 'd',
       scope: 'device',

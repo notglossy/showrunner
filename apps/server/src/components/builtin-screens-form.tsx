@@ -30,15 +30,15 @@ export function BuiltinScreensForm({ hide }: { hide: boolean }) {
 
   return (
     <Card title="Built-in screens">
-      <p className="text-subtle mb-3 text-sm">
+      <p className="mb-3 text-sm text-subtle">
         The screens that ship with ShowRunner are read-only; duplicate one to make an editable copy.
         Hiding them removes them from the Screens list and screen pickers. Displays and playlists
         already using one keep it.
       </p>
-      <label className="text-ink flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-sm text-ink">
         <input
           type="checkbox"
-          className="accent-signal h-4 w-4"
+          className="h-4 w-4 accent-signal"
           checked={checked}
           disabled={pending}
           onChange={(e) => void toggle(e.target.checked)}

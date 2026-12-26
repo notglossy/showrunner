@@ -119,8 +119,10 @@ export function AiPanel({
         }),
       });
       if (!res.ok || !res.body) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
+        const body: unknown = await res.json().catch(() => null);
+        throw new Error(
+          (body as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`,
+        );
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';
@@ -177,10 +179,10 @@ export function AiPanel({
   if (config && !config.configured) {
     return (
       <details className="text-xs">
-        <summary className="text-subtle hover:text-ink cursor-pointer underline underline-offset-2">
+        <summary className="cursor-pointer text-subtle underline underline-offset-2 hover:text-ink">
           Set up AI generation
         </summary>
-        <p className="text-subtle mt-2 text-sm">
+        <p className="mt-2 text-sm text-subtle">
           AI generation is off. Set <code>AI_API_KEY</code> (and optionally <code>AI_BASE_URL</code>
           , <code>AI_MODEL</code>) in the server environment or <code>.env</code>, then restart the
           server.
@@ -192,9 +194,9 @@ export function AiPanel({
   return (
     <Card
       title="Generate with AI"
-      actions={config && <span className="text-subtle text-xs">{config.provider}</span>}
+      actions={config && <span className="text-xs text-subtle">{config.provider}</span>}
     >
-      <form onSubmit={generate} className="flex flex-col gap-3">
+      <form onSubmit={(e) => void generate(e)} className="flex flex-col gap-3">
         <textarea
           className={`${inputClass} min-h-24 resize-y`}
           placeholder={
@@ -211,7 +213,7 @@ export function AiPanel({
           disabled={running}
           required
         />
-        <div className="text-ink flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
           <label className="flex items-center gap-1.5">
             <input
               type="checkbox"
@@ -233,7 +235,7 @@ export function AiPanel({
             </label>
           )}
           <label className="flex min-w-64 flex-1 items-center gap-1.5">
-            <span className="text-subtle text-xs">Model</span>
+            <span className="text-xs text-subtle">Model</span>
             <input
               className={`${inputBase} flex-1 font-mono text-xs`}
               list="ai-models"
@@ -243,7 +245,9 @@ export function AiPanel({
             />
             <datalist id="ai-models">
               {config?.models.map((m) => (
-                <option key={m} value={m} />
+                <option key={m} value={m}>
+                  {m}
+                </option>
               ))}
             </datalist>
           </label>
@@ -261,7 +265,7 @@ export function AiPanel({
               Stop
             </Button>
           )}
-          <span className="text-subtle text-xs">
+          <span className="text-xs text-subtle">
             {running && phase
               ? `${phase} · ${Math.max(0, Math.round((now - (startedAt ?? now)) / 1000))}s`
               : status}
@@ -269,7 +273,7 @@ export function AiPanel({
         </div>
         <ErrorText>{error}</ErrorText>
         {problems.length > 0 && (
-          <div className="border-signal-tint bg-signal-tint/25 text-ink rounded border p-3 text-xs">
+          <div className="rounded border border-signal-tint bg-signal-tint/25 p-3 text-xs text-ink">
             <Badge tone="amber">Check before saving</Badge>
             <ul className="mt-1 list-disc pl-4">
               {problems.map((p) => (

@@ -234,8 +234,8 @@ describe('delete', () => {
     expect(events).toEqual([{ type: 'reload' }]);
     expect(findDevice(device.id)).toBeUndefined();
     expect(listLogs(device.id, { limit: 10 })).toHaveLength(0);
-    expect(() => getDeviceOr404(device.id)).toThrow();
-    expect(() => deleteDevice(device.id)).toThrow();
+    expect(() => getDeviceOr404(device.id)).toThrow('Device not found');
+    expect(() => deleteDevice(device.id)).toThrow('Device not found');
     // A rotation tick after deletion must not resurrect anything.
     vi.advanceTimersByTime(30_000);
     expect(findDevice(device.id)).toBeUndefined();

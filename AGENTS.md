@@ -13,7 +13,9 @@ live in `CONTRIBUTING.md`; this file repeats what an agent needs and adds the tr
 ```sh
 pnpm install
 pnpm dev                 # http://localhost:3000 (needs .env: cp .env.example .env, set ADMIN_PASSWORD)
-pnpm check               # prettier + eslint + knip + typegen + tsc + vitest (coverage) + next build
+pnpm format              # oxfmt: formatting + grouped import & Tailwind class sorting (not docs/*.md)
+pnpm lint                # typed oxlint + Vitest rules (apps/server/.oxlintrc.json), warnings fatal
+pnpm check               # oxfmt + oxlint + knip + typegen + tsc + vitest (coverage) + next build
 pnpm --filter @showrunner/server db:generate   # after editing lib/db/schema.ts; commit the SQL
 pnpm --filter @showrunner/server examples      # regenerate examples/ after changing seed screens
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d   # image from this checkout; /api/health
@@ -97,14 +99,15 @@ unit-testable; keep `NativeBridge.kt` (`window.KioskNative`) small. Kiosk modes 
 - Every dashboard page calls `requireAdminPage(<its own path>)` itself. A layout check alone is not enough: layouts
   don't re-run on client navigation and don't gate their child segments.
 - Comments: `/** ... */` on every exported lib function (no `@param`/`@returns` types; signatures carry them), `//`
-  for why-not-what, `{/* */}` in JSX, `// TODO:` / `// FIXME:` / `// HACK:` uppercase with a colon. Lint warns on
-  missing JSDoc. Don't restate the code.
+  for why-not-what, `{/* */}` in JSX, `// TODO:` / `// FIXME:` / `// HACK:` uppercase with a colon. JSDoc is a
+  manual convention (Oxfmt and Oxlint do not enforce it); `pnpm format` handles grouped import and Tailwind
+  class sorting. Don't restate the code.
 - Match the surrounding code; leave untouched lines alone, no whole-file reformats.
 - Next.js 16 differs from older versions. Read the guide in `apps/server/node_modules/next/dist/docs/` before
   writing Next code (see `apps/server/AGENTS.md`).
 - Prefer boring, well-known dependencies. **Ask the owner before adding any dependency.** Approved so far: next,
   react, tailwind, drizzle-orm, drizzle-kit, better-sqlite3, zod, vitest, codemirror (+ @codemirror/lang-html,
-  state, view, commands), prettier (+ eslint-config-prettier, prettier-plugin-tailwindcss), eslint-plugin-jsdoc,
+  state, view, commands), oxfmt, oxlint (+ oxlint-tsgolint with TypeScript 7.1.2 on Node 26),
   androidx.core-ktx, androidx.webkit, and test-only junit + org.json.
 - No Google Play Services / Firebase on Android.
 - Never require a factory reset to leave the kiosk: launcher mode is the default; strict (device owner) is opt-in
@@ -148,7 +151,7 @@ unit-testable; keep `NativeBridge.kt` (`window.KioskNative`) small. Kiosk modes 
 
 ## Traps
 
-- Don't run Prettier on `docs/*.md`: it reflows tables, and tests match exact rows in `docs/screen-authoring.md`.
+- Don't format `docs/*.md` with Oxfmt: it reflows tables, and tests match exact rows in `docs/screen-authoring.md`.
 - Runtime file paths built from env in lib code need `/*turbopackIgnore: true*/`, or `next build` traces the whole
   project.
 - Google Fonts css2 is case-sensitive on family names and returns 400 for a weight range the font lacks;

@@ -1,22 +1,29 @@
 {
-  // Format the server tree with Prettier on save; ESLint fixes the rest (import sort).
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "editor.formatOnSave": true,
+  // Format only server JS/TS files with Oxfmt on save; Oxlint handles lint fixes.
+  // Global formatOnSave stays off so Markdown/docs, Kotlin and unrelated files are untouched.
+  "editor.formatOnSave": false,
+  "editor.formatOnSaveMode": "file",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
+    "source.fixAll.oxc": "explicit"
   },
   "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true
   },
   "[typescriptreact]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true
   },
   "[javascript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true
   },
-  "prettier.configPath": "apps/server/.prettierrc",
-  "eslint.useFlatConfig": true,
-  "eslint.workingDirectories": ["apps/server"],
+  "oxc.configPath": "apps/server/.oxlintrc.json",
+  "oxc.enable.oxlint": true,
+  "oxc.enable.oxfmt": true,
+  "oxc.typeAware": true,
+  "oxc.path.oxlint": "apps/server/node_modules/oxlint/bin/oxlint",
+  "oxc.path.oxfmt": "apps/server/node_modules/oxfmt/bin/oxfmt",
   // Android Studio owns Kotlin formatting; nothing to configure here.
   "files.exclude": {
     "apps/android/.gradle": true,

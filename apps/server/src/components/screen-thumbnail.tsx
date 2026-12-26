@@ -63,7 +63,7 @@ export function ScreenThumbnail({
     <div
       ref={containerRef}
       inert
-      className="bg-well pointer-events-none relative h-full w-full overflow-hidden"
+      className="pointer-events-none relative h-full w-full overflow-hidden bg-well"
     >
       {srcDoc ? (
         // Keep the frame in the page's rendering context for high-DPI scaling.
@@ -77,7 +77,7 @@ export function ScreenThumbnail({
           className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left scale-[0.05625] border-0 sm:scale-[0.06875]"
         />
       ) : srcDoc === null ? (
-        <div className="text-signal flex h-full w-full items-center justify-center">
+        <div className="flex h-full w-full items-center justify-center text-signal">
           <svg
             viewBox="0 0 32 32"
             width="20"

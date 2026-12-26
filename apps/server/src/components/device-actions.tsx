@@ -17,7 +17,7 @@ type GroupFeedback = { message: string | null; error: string | null; pending: bo
 const EMPTY_FEEDBACK: GroupFeedback = { message: null, error: null, pending: false };
 
 function GroupFeedbackText({ feedback }: { feedback: GroupFeedback }) {
-  const statusRef = useRef<HTMLParagraphElement>(null);
+  const statusRef = useRef<HTMLOutputElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -32,10 +32,10 @@ function GroupFeedbackText({ feedback }: { feedback: GroupFeedback }) {
   // Keep both live regions in the accessibility tree before their text changes.
   return (
     <>
-      <p ref={statusRef} role="status" className="text-ink text-sm empty:sr-only">
+      <output ref={statusRef} className="block text-sm text-ink empty:sr-only">
         {feedback.message}
-      </p>
-      <p ref={errorRef} role="alert" className="text-danger text-sm empty:sr-only">
+      </output>
+      <p ref={errorRef} role="alert" className="text-sm text-danger empty:sr-only">
         {feedback.error}
       </p>
     </>
@@ -145,7 +145,7 @@ export function DeviceCommands({
         the chosen screen gets one full dwell before rotation resumes.
       </p>
       <div className="flex flex-col gap-2" aria-busy={feedback.kiosk.pending || undefined}>
-        <div className="border-divider mt-1 flex flex-wrap gap-2 border-t pt-3">
+        <div className="mt-1 flex flex-wrap gap-2 border-t border-divider pt-3">
           <Button
             onClick={() => void send('kiosk', { type: 'openExitMenu' })}
             disabled={feedback.kiosk.pending}
@@ -205,7 +205,7 @@ export function RenameDevice({ deviceId, name }: { deviceId: string; name: strin
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-1">
+    <form onSubmit={(e) => void save(e)} className="flex flex-col gap-1">
       <div className="flex gap-2">
         <input
           className={`${inputClass} min-w-0 flex-1`}
@@ -292,7 +292,7 @@ export function DeleteDevice({
           size="sm"
           variant="ghost"
           className="text-subtle hover:text-danger"
-          onClick={remove}
+          onClick={() => void remove()}
           disabled={pending}
           aria-label={`Delete ${name}`}
           title="Delete"
@@ -305,7 +305,7 @@ export function DeleteDevice({
   }
   return (
     <div className="flex flex-col gap-1">
-      <Button variant="danger" onClick={remove} disabled={pending}>
+      <Button variant="danger" onClick={() => void remove()} disabled={pending}>
         {pending ? 'Deleting…' : 'Delete device'}
       </Button>
       <ErrorText>{error}</ErrorText>

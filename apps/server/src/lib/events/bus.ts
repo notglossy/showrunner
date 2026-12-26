@@ -1,9 +1,12 @@
 /** Commands the server pushes to a device's kiosk runtime over SSE. */
 export type KioskCommand =
-  { type: 'reload' } | { type: 'navigate'; screenId: string | null } | { type: 'refreshData' };
+  | { type: 'reload' }
+  | { type: 'navigate'; screenId: string | null }
+  | { type: 'refreshData' };
 
 export type KioskEvent =
-  KioskCommand | { type: 'hello'; screenId: string | null; serverTime: number };
+  | KioskCommand
+  | { type: 'hello'; screenId: string | null; serverTime: number };
 
 export type ViewerKind = 'device' | 'admin';
 
@@ -13,7 +16,7 @@ interface Subscriber {
 }
 
 const globalForBus = globalThis as unknown as { __showrunnerBus?: Map<string, Set<Subscriber>> };
-const channels = (globalForBus.__showrunnerBus ??= new Map());
+const channels = (globalForBus.__showrunnerBus ??= new Map<string, Set<Subscriber>>());
 
 /** Registers a sender for a device's channel. Returns an unsubscribe function. */
 export function subscribe(

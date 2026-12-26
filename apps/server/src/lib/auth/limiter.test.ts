@@ -60,7 +60,8 @@ describe('admin password limiting', () => {
     expect(status(() => requireAdmin(req(bad)))).toBe(429);
     const attempt = attemptAdminPassword('test-admin-password');
     expect(attempt.ok).toBe(false);
-    expect(attempt).toMatchObject({ retryAfterMs: expect.any(Number) });
+    if (attempt.ok) throw new Error('expected the password attempt to be refused');
+    expect(attempt.retryAfterMs).toBeGreaterThan(0);
 
     // Lockout over.
     expect(attemptAdminPassword('test-admin-password', 'admin', Date.now() + 31_000)).toEqual({

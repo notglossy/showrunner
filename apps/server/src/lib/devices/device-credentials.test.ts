@@ -73,7 +73,9 @@ describe('page cookie versus app token', () => {
     const { id, token } = claimed();
     sendCommand(getDeviceOr404(id), { type: 'exitStrictMode' });
     expect((await heartbeat(id, pageCookie(id, token))).status).toBe(401);
-    const ack = await (await heartbeat(id, bearer(token))).json();
+    const ack = (await (await heartbeat(id, bearer(token))).json()) as {
+      kiosk: { commands: string[] };
+    };
     expect(ack.kiosk.commands).toEqual(['exitStrictMode']);
   });
 
@@ -91,24 +93,39 @@ describe('exit PIN hash', () => {
   it('is sent to a claimed display', async () => {
     updateSettings({ kioskExitPin: '4821' });
     const { id, token } = claimed();
-    const hash = { salt: expect.any(String), sha256: expect.any(String) };
-    expect((await (await heartbeat(id, bearer(token))).json()).kiosk.exitPin).toEqual(hash);
-    expect((await (await register(id, bearer(token))).json()).kiosk.exitPin).toEqual(hash);
+    const beat = (await (await heartbeat(id, bearer(token))).json()) as {
+      kiosk: { exitPin?: { salt?: unknown; sha256?: unknown } };
+    };
+    const regBody = (await (await register(id, bearer(token))).json()) as {
+      kiosk: { exitPin?: { salt?: unknown; sha256?: unknown } };
+    };
+    for (const pin of [beat.kiosk.exitPin, regBody.kiosk.exitPin]) {
+      expect(Object.keys(pin ?? {}).sort()).toEqual(['salt', 'sha256']);
+      expect(pin?.salt).toEqual(expect.any(String));
+      expect(pin?.sha256).toEqual(expect.any(String));
+    }
   });
 
   it('is left out for an unclaimed display, so the app keeps whatever PIN it has cached', async () => {
     updateSettings({ kioskExitPin: '4821' });
     openRegistrationWindow();
     const id = randomUUID();
-    const registered = await (await register(id)).json();
+    const registered = (await (await register(id)).json()) as {
+      token: string;
+      kiosk: { exitPin?: unknown };
+    };
     expect(registered.kiosk).not.toHaveProperty('exitPin');
-    const ack = await (await heartbeat(id, bearer(registered.token))).json();
+    const ack = (await (await heartbeat(id, bearer(registered.token))).json()) as {
+      kiosk: { exitPin?: unknown };
+    };
     expect(ack.kiosk).not.toHaveProperty('exitPin');
   });
 
   it('is null for every display when no PIN is set', async () => {
     openRegistrationWindow();
-    const registered = await (await register(randomUUID())).json();
+    const registered = (await (await register(randomUUID())).json()) as {
+      kiosk: { exitPin?: unknown };
+    };
     expect(registered.kiosk.exitPin).toBeNull();
   });
 });

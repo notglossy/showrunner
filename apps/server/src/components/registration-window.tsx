@@ -135,7 +135,7 @@ export function RegistrationWindow() {
           </div>
         }
       >
-        <p className="text-subtle text-sm break-words">
+        <p className="text-sm break-words text-subtle">
           This server has <code>DEVICE_SHARED_SECRET</code> set, so displays register at any time by
           sending it. Install the app with this server&apos;s address and the secret; the
           display&apos;s pairing code appears under Waiting to be claimed within a minute.
@@ -157,7 +157,7 @@ export function RegistrationWindow() {
         )
       }
     >
-      <p className="text-subtle text-sm">
+      <p className="text-sm text-subtle">
         {open
           ? 'Open for up to 10 min, closing once you claim a display. Point the app at this server; its code appears under Waiting to be claimed.'
           : 'Opens for 10 minutes. Displays you have already claimed reconnect on their own.'}

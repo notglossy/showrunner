@@ -21,7 +21,7 @@ export default async function PlaylistsPage() {
       <PageHeader title="Playlists">
         <Link
           href="/playlists/new"
-          className="ui-label bg-signal hover:bg-ink hover:text-signal-tint inline-flex h-10 shrink-0 items-center rounded px-5 text-white"
+          className="inline-flex h-10 shrink-0 items-center rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint"
         >
           New playlist
         </Link>
@@ -31,29 +31,29 @@ export default async function PlaylistsPage() {
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="ui-caption border-divider text-subtle border-b text-left">
+            <tr className="border-b border-divider text-left ui-caption text-subtle">
               <th className="pr-3 pb-2 font-normal">Name</th>
               <th className="pr-3 pb-2 font-normal">Screens</th>
               <th className="pr-3 pb-2 font-normal">Loop</th>
               <th className="pr-3 pb-2 font-normal">Devices</th>
             </tr>
           </thead>
-          <tbody className="divide-divider divide-y">
+          <tbody className="divide-y divide-divider">
             {playlists.map((p) => (
               <tr key={p.id}>
                 <td className="py-2.5 pr-3">
                   <Link
                     href={`/playlists/${p.id}`}
-                    className="text-ink font-medium underline-offset-2 hover:underline"
+                    className="font-medium text-ink underline-offset-2 hover:underline"
                   >
                     {p.name}
                   </Link>
                 </td>
-                <td className="text-subtle py-2.5 pr-3">{p.itemCount}</td>
-                <td className="text-subtle py-2.5 pr-3">
+                <td className="py-2.5 pr-3 text-subtle">{p.itemCount}</td>
+                <td className="py-2.5 pr-3 text-subtle">
                   {p.totalSeconds ? duration(p.totalSeconds) : '—'}
                 </td>
-                <td className="text-subtle py-2.5">{p.deviceCount || '—'}</td>
+                <td className="py-2.5 text-subtle">{p.deviceCount || '—'}</td>
               </tr>
             ))}
           </tbody>

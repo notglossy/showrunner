@@ -375,7 +375,10 @@ const LOG_RATE_PER_MINUTE = 60;
 const globalForLogs = globalThis as unknown as {
   __showrunnerLogRate?: Map<string, { windowStart: number; count: number }>;
 };
-const logRate = (globalForLogs.__showrunnerLogRate ??= new Map());
+const logRate = (globalForLogs.__showrunnerLogRate ??= new Map<
+  string,
+  { windowStart: number; count: number }
+>());
 
 /** Stores a device log line. Returns false when rate-limited (the line is dropped). */
 export function appendLog(

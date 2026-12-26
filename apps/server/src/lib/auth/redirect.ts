@@ -9,6 +9,7 @@ const BASE = 'http://showrunner.invalid';
 export function safeNextPath(next: unknown): string {
   if (typeof next !== 'string' || !next.startsWith('/')) return FALLBACK;
   // Browsers treat "\" as "/" and drop tabs and newlines; nothing legitimate contains them.
+  // oxlint-disable-next-line no-control-regex -- Intentionally rejects backslashes and C0 control characters that browsers strip or normalize into path separators.
   if (/[\\\u0000-\u001f]/.test(next)) return FALLBACK;
   let url: URL;
   try {

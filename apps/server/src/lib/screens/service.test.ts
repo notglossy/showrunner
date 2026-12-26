@@ -4,13 +4,11 @@ import { ApiError } from '@/lib/api/http';
 
 import { createScreen, deleteScreen, findScreen, updateScreen } from './service';
 
-const forbidden = expect.objectContaining({ status: 403, code: 'forbidden' });
-
 describe('built-in screens are read-only', () => {
   it('refuses to update a built-in screen and leaves the row unchanged', () => {
     const screen = createScreen({ name: 'Builtin Update', html: '<p>a</p>', source: 'builtin' });
     expect(() => updateScreen(screen.id, { name: 'Changed', html: '<p>b</p>' })).toThrowError(
-      forbidden,
+      expect.objectContaining({ status: 403, code: 'forbidden' }),
     );
     expect(() => updateScreen(screen.id, { name: 'Changed' })).toThrow(ApiError);
     expect(findScreen(screen.id)).toMatchObject({ name: 'Builtin Update', html: '<p>a</p>' });
@@ -18,7 +16,9 @@ describe('built-in screens are read-only', () => {
 
   it('refuses to delete an unused built-in screen and keeps the row', () => {
     const screen = createScreen({ name: 'Builtin Delete', html: '<p>a</p>', source: 'builtin' });
-    expect(() => deleteScreen(screen.id)).toThrowError(forbidden);
+    expect(() => deleteScreen(screen.id)).toThrowError(
+      expect.objectContaining({ status: 403, code: 'forbidden' }),
+    );
     expect(findScreen(screen.id)).toBeDefined();
   });
 });

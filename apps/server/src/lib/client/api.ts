@@ -32,12 +32,11 @@ export async function api<T>(
   });
   if (res.status === 401) {
     // Full reload on purpose: the session is gone, so drop all client state.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
     throw new ApiClientError(401, 'unauthorized', 'Session expired');
   }
   if (res.status === 204) return undefined as T;
-  const body = await res.json().catch(() => null);
+  const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = (body as ApiErrorBody | null)?.error;
     throw new ApiClientError(

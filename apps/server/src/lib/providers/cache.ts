@@ -10,7 +10,7 @@ interface Entry {
 }
 
 const globalForCache = globalThis as unknown as { __showrunnerProviderCache?: Map<string, Entry> };
-const entries = (globalForCache.__showrunnerProviderCache ??= new Map());
+const entries = (globalForCache.__showrunnerProviderCache ??= new Map<string, Entry>());
 
 /** Drops every cached provider value so the next resolve refetches. */
 export function clearProviderCache() {

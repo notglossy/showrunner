@@ -49,7 +49,9 @@ describe('renderKioskDocument', () => {
     const script = html.slice(html.indexOf('window.__KIOSK_BOOT__='), html.indexOf(';</script>'));
     expect(script).not.toContain('</script>');
     expect(html).toContain('<title>&lt;b&gt; · ShowRunner</title>');
-    const parsed = JSON.parse(script.replace('window.__KIOSK_BOOT__=', ''));
+    const parsed = JSON.parse(script.replace('window.__KIOSK_BOOT__=', '')) as {
+      data: { screen: { name: string } };
+    };
     expect(parsed.data.screen.name).toBe('</script><script>alert(1)</script>');
   });
 

@@ -27,7 +27,7 @@ import { DEFAULT_THEME } from './tokens';
 
 vi.mock('./theme', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./theme')>()),
-  getTheme: vi.fn(),
+  getTheme: vi.fn<typeof getTheme>(),
 }));
 
 const woff2 = (tag: string) => Buffer.concat([Buffer.from('wOF2'), Buffer.from(tag)]);
@@ -48,7 +48,7 @@ function fakeFetch(routes: Record<string, Route>) {
   const calls: string[] = [];
   const inits: (RequestInit | undefined)[] = [];
   const fn = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = String(input);
+    const url = input instanceof Request ? input.url : String(input);
     calls.push(url);
     inits.push(init);
     const r = routes[url];
@@ -369,8 +369,10 @@ describe('deleteCustomFont', () => {
       overrides: {},
       availableFonts: [],
     });
-    expect(() => deleteCustomFont('Roboto Slab')).toThrowError(
-      expect.objectContaining({ status: 409, message: expect.stringContaining('theme uses') }),
+    await rejects(
+      Promise.resolve().then(() => deleteCustomFont('Roboto Slab')),
+      409,
+      /theme uses/,
     );
     expect(listCustomFonts()).toHaveLength(1);
   });
@@ -523,7 +525,7 @@ describe('font security properties', () => {
   it('aborts the other probes when one fails', async () => {
     const aborted: string[] = [];
     const fn = (async (input: string | URL | Request, init?: RequestInit) => {
-      const url = String(input);
+      const url = input instanceof Request ? input.url : String(input);
       if (url.includes(':wght@100..900')) return new Response('', { status: 400 });
       if (!url.includes(':wght@')) return new Response(face('latin', '400', `${GSTATIC}a.woff2`));
       if (url.includes(':wght@100&')) return new Response('', { status: 500 });
@@ -575,7 +577,7 @@ describe('font security properties', () => {
 
   it('POST /api/design/fonts needs the admin and a valid name', async () => {
     // Rejections must happen before any network call.
-    const network = vi.fn();
+    const network = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', network);
     const post = (headers: Record<string, string>, body: unknown) =>
       addFontRoute(

@@ -13,7 +13,7 @@ export const GET = route(async (req) => {
     throw new ApiError(
       502,
       'upstream_failed',
-      `Place search failed: ${err instanceof Error ? err.message : err}`,
+      `Place search failed: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
 });

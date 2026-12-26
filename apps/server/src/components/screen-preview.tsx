@@ -68,6 +68,7 @@ export function ScreenPreview({
   }, []);
 
   // Re-render the document shortly after edits stop.
+  // currentData is read at render time on purpose; data updates are pushed via postMessage instead.
   useEffect(() => {
     const id = setTimeout(() => {
       logs.current = [];
@@ -90,17 +91,17 @@ export function ScreenPreview({
       );
     }, 400);
     return () => clearTimeout(id);
-    // currentData is read at render time on purpose; data updates are pushed via postMessage instead.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [html, title, designCss, renderKey]);
 
   // Collect runtime errors reported by the iframe.
   useEffect(() => {
-    function onMessage(event: MessageEvent) {
+    function onMessage(event: MessageEvent<PreviewLog & { type: string }>) {
       if (event.source !== frame.current?.contentWindow || event.data?.type !== 'kiosk:log') return;
+      const entry = event.data;
       logs.current = [
         ...logs.current,
-        { level: event.data.level, message: event.data.message, line: event.data.line },
+        { level: entry.level, message: entry.message, line: entry.line },
       ].slice(-20);
       onLogs?.(logs.current);
     }
@@ -122,8 +123,8 @@ export function ScreenPreview({
   useEffect(() => {
     if (source !== 'live') return;
     let cancelled = false;
-    const load = () =>
-      api<KioskDataPayload>(dataUrl)
+    const load = () => {
+      void api<KioskDataPayload>(dataUrl)
         .then((data) => {
           if (!cancelled) {
             setLiveData(data);
@@ -131,6 +132,7 @@ export function ScreenPreview({
           }
         })
         .catch((err) => !cancelled && setLiveError(String(err.message ?? err)));
+    };
     const first = setTimeout(load, 0);
     const id = setInterval(load, refreshMs);
     return () => {
@@ -142,7 +144,7 @@ export function ScreenPreview({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-subtle flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
         {!live && (
           <>
             <span>Data:</span>
@@ -167,10 +169,10 @@ export function ScreenPreview({
         </Button>
         <span className="ml-auto">1280×800 at {Math.round(scale * 100)}%</span>
       </div>
-      {liveError && <p className="text-danger text-xs">Live data failed: {liveError}</p>}
+      {liveError && <p className="text-xs text-danger">Live data failed: {liveError}</p>}
       <div
         ref={box}
-        className="border-ink relative w-full overflow-hidden rounded border bg-black"
+        className="relative w-full overflow-hidden rounded border border-ink bg-black"
         style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
       >
         <iframe

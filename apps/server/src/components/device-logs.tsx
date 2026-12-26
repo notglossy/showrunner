@@ -88,7 +88,7 @@ export function DeviceLogs({
             {l.charAt(0).toUpperCase() + l.slice(1)}
           </Button>
         ))}
-        <label className="ui-caption text-subtle ml-auto flex items-center gap-1.5">
+        <label className="ml-auto flex items-center gap-1.5 ui-caption text-subtle">
           <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />{' '}
           Auto-refresh
         </label>
@@ -99,7 +99,7 @@ export function DeviceLogs({
           No log entries. JavaScript errors from screens on this display will appear here.
         </Empty>
       ) : (
-        <ul className="divide-divider divide-y text-sm">
+        <ul className="divide-y divide-divider text-sm">
           {visible.map((log) => {
             const ctx = log.context;
             const where = [
@@ -115,7 +115,7 @@ export function DeviceLogs({
                   className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-1 text-left"
                   onClick={() => setExpanded(expanded === log.id ? null : log.id)}
                 >
-                  <span className="text-subtle shrink-0 font-mono text-xs">
+                  <span className="shrink-0 font-mono text-xs text-subtle">
                     {new Date(log.createdAt).toLocaleString()}
                   </span>
                   <Badge
@@ -123,15 +123,15 @@ export function DeviceLogs({
                   >
                     {log.level}
                   </Badge>
-                  <span className="text-ink min-w-0 flex-1 basis-40 break-words">
+                  <span className="min-w-0 flex-1 basis-40 break-words text-ink">
                     {log.message}
                   </span>
                   {where && (
-                    <span className="ui-caption text-subtle min-w-0 break-words">{where}</span>
+                    <span className="min-w-0 ui-caption break-words text-subtle">{where}</span>
                   )}
                 </button>
                 {expanded === log.id && (
-                  <pre className="bg-well text-ink mt-2 overflow-x-auto rounded p-2 text-xs">
+                  <pre className="mt-2 overflow-x-auto rounded bg-well p-2 text-xs text-ink">
                     {JSON.stringify(ctx, null, 2)}
                   </pre>
                 )}
@@ -141,7 +141,7 @@ export function DeviceLogs({
         </ul>
       )}
       {hasMore && (
-        <Button size="sm" onClick={loadOlder} className="self-center">
+        <Button size="sm" onClick={() => void loadOlder()} className="self-center">
           Load older
         </Button>
       )}

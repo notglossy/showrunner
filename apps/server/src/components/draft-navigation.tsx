@@ -323,12 +323,12 @@ export function DraftNavigationProvider({ children }: { children: ReactNode }) {
         onClose={() => {
           pendingRef.current = null;
         }}
-        className="bg-ground text-ink border-graphite fixed inset-0 m-auto h-fit max-h-[90vh] w-[calc(100%-2rem)] max-w-md rounded border p-6 backdrop:bg-black/50"
+        className="fixed inset-0 m-auto h-fit max-h-[90vh] w-[calc(100%-2rem)] max-w-md rounded border border-graphite bg-ground p-6 text-ink backdrop:bg-black/50"
       >
         <h2 id="draft-navigation-title" className="text-lg font-medium">
           Discard unsaved changes?
         </h2>
-        <p id="draft-navigation-description" className="text-subtle mt-2 text-sm">
+        <p id="draft-navigation-description" className="mt-2 text-sm text-subtle">
           You have unsaved changes. If you leave this page now, your changes will be lost.
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">

@@ -6,7 +6,7 @@ import { settings } from '@/lib/db/schema';
 
 const fonts = vi.hoisted(() => ({ list: [] as string[] }));
 
-vi.mock('./css', () => ({ reloadAllDevices: vi.fn() }));
+vi.mock('./css', () => ({ reloadAllDevices: vi.fn<() => void>() }));
 vi.mock('./fonts', () => ({ availableFontFamilies: () => [...fonts.list] }));
 
 import { eq } from 'drizzle-orm';
@@ -66,13 +66,15 @@ describe('theme service', () => {
 
   it('rejects an unknown font with 400 and stores nothing', () => {
     expect.assertions(4);
+    let err: unknown;
     try {
       updateTheme({ colors: { accent: '#ff8800' }, fonts: { body: 'Comic Sans' } });
-    } catch (err) {
-      expect(err).toBeInstanceOf(ApiError);
-      expect((err as ApiError).status).toBe(400);
-      expect((err as ApiError).message).toBe('Unknown font Comic Sans');
+    } catch (e) {
+      err = e;
     }
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(400);
+    expect((err as ApiError).message).toBe('Unknown font Comic Sans');
     expect(storedRow()).toBeUndefined();
   });
 
@@ -133,9 +135,9 @@ describe('themeCss', () => {
   it('throws on a color or font that could break out of the style element', () => {
     expect(() =>
       themeCss({ ...DEFAULT_THEME, colors: { ...DEFAULT_THEME.colors, bg: 'red;}</style>' } }),
-    ).toThrow();
+    ).toThrow(/Invalid theme color/);
     expect(() =>
       themeCss({ ...DEFAULT_THEME, fonts: { ...DEFAULT_THEME.fonts, body: 'X";}</style>' } }),
-    ).toThrow();
+    ).toThrow(/Invalid theme font/);
   });
 });

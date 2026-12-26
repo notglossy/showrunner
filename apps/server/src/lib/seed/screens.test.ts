@@ -8,9 +8,9 @@ import { THEME_COLORS, THEME_FONTS } from '@/lib/design/tokens';
 
 import { BUILTIN_SCREENS } from './screens';
 
-const frozen: { id: string; html: string }[] = JSON.parse(
+const frozen = JSON.parse(
   readFileSync(path.join(import.meta.dirname, '__fixtures__/builtin-screens-before.json'), 'utf8'),
-);
+) as { id: string; html: string }[];
 
 /** Finds every `var(--sr-name, fallback)` (balanced parens) and hands the pieces to `fn`. */
 function mapThemeVars(html: string, fn: (name: string, fallback: string) => string): string {
@@ -68,7 +68,7 @@ describe('built-in screens', () => {
   });
 
   for (const screen of BUILTIN_SCREENS) {
-    describe(screen.id, () => {
+    describe(`${screen.id}`, () => {
       const html = screen.html;
 
       it('passes the template rules (fragment, no external resources, known data paths)', () => {
@@ -87,14 +87,15 @@ describe('built-in screens', () => {
         let seen = 0;
         mapThemeVars(html, (name, fallback) => {
           seen++;
-          if (colors.has(name)) {
-            const def = colors.get(name)!.toLowerCase();
-            const isBlack = def === '#000000' && fallback.toLowerCase() === '#000';
-            expect(isBlack || fallback.toLowerCase() === def, `${name}: ${fallback}`).toBe(true);
-          } else {
-            expect(fonts.has(name), `unknown token ${name}`).toBe(true);
-            expect(fallback.startsWith(`"${fonts.get(name)}"`), `${name}: ${fallback}`).toBe(true);
-          }
+          const def = colors.get(name)?.toLowerCase() ?? '';
+          const isBlack = def === '#000000' && fallback.toLowerCase() === '#000';
+          const checks: [boolean, string][] = colors.has(name)
+            ? [[isBlack || fallback.toLowerCase() === def, `${name}: ${fallback}`]]
+            : [
+                [fonts.has(name), `unknown token ${name}`],
+                [fallback.startsWith(`"${fonts.get(name)}"`), `${name}: ${fallback}`],
+              ];
+          for (const [ok, message] of checks) expect(ok, message).toBe(true);
           return fallback;
         });
         expect(seen).toBeGreaterThan(0);
