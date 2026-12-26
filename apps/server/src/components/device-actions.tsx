@@ -17,10 +17,11 @@ type GroupFeedback = { message: string | null; error: string | null; pending: bo
 const EMPTY_FEEDBACK: GroupFeedback = { message: null, error: null, pending: false };
 
 function GroupFeedbackText({ feedback }: { feedback: GroupFeedback }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = feedback.error ? errorRef.current : statusRef.current;
     if (!el || (!feedback.message && !feedback.error)) return;
     const rect = el.getBoundingClientRect();
     if (rect.top < 0 || rect.bottom > window.innerHeight) {
@@ -28,21 +29,17 @@ function GroupFeedbackText({ feedback }: { feedback: GroupFeedback }) {
     }
   }, [feedback.message, feedback.error]);
 
-  if (feedback.error) {
-    return (
-      <p ref={ref} role="alert" className="text-danger text-sm">
-        {feedback.error}
-      </p>
-    );
-  }
-  if (feedback.message) {
-    return (
-      <p ref={ref} role="status" aria-live="polite" className="text-ink text-sm">
+  // Keep both live regions in the accessibility tree before their text changes.
+  return (
+    <>
+      <p ref={statusRef} role="status" className="text-ink text-sm empty:sr-only">
         {feedback.message}
       </p>
-    );
-  }
-  return null;
+      <p ref={errorRef} role="alert" className="text-danger text-sm empty:sr-only">
+        {feedback.error}
+      </p>
+    </>
+  );
 }
 
 export function DeviceCommands({
