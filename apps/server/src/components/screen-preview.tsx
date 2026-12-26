@@ -61,7 +61,8 @@ export function ScreenPreview({
   useEffect(() => {
     if (!box.current) return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setScale(entry.contentRect.width / CANVAS_W);
+      // A display:none column measures 0 wide; keep the last scale until visible again.
+      if (entry && entry.contentRect.width > 0) setScale(entry.contentRect.width / CANVAS_W);
     });
     observer.observe(box.current);
     return () => observer.disconnect();

@@ -24,8 +24,8 @@ export const dynamic = 'force-dynamic';
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1.5 text-sm">
-      <dt className="text-subtle">{label}</dt>
-      <dd className="text-ink text-right">{children}</dd>
+      <dt className="text-subtle shrink-0">{label}</dt>
+      <dd className="text-ink min-w-0 text-right break-words">{children}</dd>
     </div>
   );
 }
@@ -48,7 +48,13 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
   return (
     <>
       <AutoRefresh seconds={10} />
-      <PageHeader title={device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}>
+      <PageHeader
+        title={
+          <span className="break-words">
+            {device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}
+          </span>
+        }
+      >
         <DeviceStatus device={device} />
         <Link
           href={`/devices/${device.id}/live`}
@@ -85,49 +91,61 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
                   )
                 </Row>
               )}
-              <Row label="Wi-Fi">
-                {wifi
-                  ? `${wifi.ssid ?? 'connected'} · ${wifi.rssi} dBm · ${'▮'.repeat(wifiBars(wifi.rssi))}${'▯'.repeat(4 - wifiBars(wifi.rssi))}`
-                  : '—'}
-              </Row>
-              <Row label="Battery">
-                {battery ? `${battery.level}%${battery.charging ? ' (charging)' : ''}` : '—'}
-              </Row>
-              <Row label="Kiosk mode">
-                {kioskMode
-                  ? {
-                      launcher: 'Launcher (default Home app)',
-                      strict: 'Strict (device owner lock)',
-                      immersive: 'Full-screen only',
-                    }[kioskMode]
-                  : '—'}
-              </Row>
-              <Row label="Default Home app">
-                {isDefaultHome === null || isDefaultHome === undefined
-                  ? '—'
-                  : isDefaultHome
-                    ? 'ShowRunner'
-                    : 'Another app'}
-              </Row>
-              <Row label="App uptime">
-                {typeof uptimeSeconds === 'number' ? duration(uptimeSeconds) : '—'}
-              </Row>
-              <Row label="IP">{device.lastIp ?? '—'}</Row>
-              <Row label="Model">{device.model}</Row>
-              <Row label="Android / app">
-                {device.androidVersion} / {device.appVersion}
-              </Row>
-              <Row label="Resolution">
-                {device.screenWidth}×{device.screenHeight}
-              </Row>
-              <Row label="Registered">
-                <TimeAgo iso={device.registeredAt} />
-              </Row>
-              <Row label="Device ID">
-                <span className="font-mono text-xs">{device.id}</span>
-              </Row>
             </dl>
           </Card>
+          <details className="group border-graphite bg-ground rounded border">
+            <summary className="text-ink flex cursor-pointer items-center justify-between gap-3 px-5 py-4 text-xl leading-none font-medium select-none">
+              Diagnostics
+              <span aria-hidden="true" className="text-subtle group-open:rotate-90">
+                ▸
+              </span>
+            </summary>
+            <div className="px-5 pb-5">
+              <dl className="divide-graphite/30 divide-y">
+                <Row label="Wi-Fi">
+                  {wifi
+                    ? `${wifi.ssid ?? 'connected'} · ${wifi.rssi} dBm · ${'▮'.repeat(wifiBars(wifi.rssi))}${'▯'.repeat(4 - wifiBars(wifi.rssi))}`
+                    : '—'}
+                </Row>
+                <Row label="Battery">
+                  {battery ? `${battery.level}%${battery.charging ? ' (charging)' : ''}` : '—'}
+                </Row>
+                <Row label="Kiosk mode">
+                  {kioskMode
+                    ? {
+                        launcher: 'Launcher (default Home app)',
+                        strict: 'Strict (device owner lock)',
+                        immersive: 'Full-screen only',
+                      }[kioskMode]
+                    : '—'}
+                </Row>
+                <Row label="Default Home app">
+                  {isDefaultHome === null || isDefaultHome === undefined
+                    ? '—'
+                    : isDefaultHome
+                      ? 'ShowRunner'
+                      : 'Another app'}
+                </Row>
+                <Row label="App uptime">
+                  {typeof uptimeSeconds === 'number' ? duration(uptimeSeconds) : '—'}
+                </Row>
+                <Row label="IP">{device.lastIp ?? '—'}</Row>
+                <Row label="Model">{device.model}</Row>
+                <Row label="Android / app">
+                  {device.androidVersion} / {device.appVersion}
+                </Row>
+                <Row label="Resolution">
+                  {device.screenWidth}×{device.screenHeight}
+                </Row>
+                <Row label="Registered">
+                  <TimeAgo iso={device.registeredAt} />
+                </Row>
+                <Row label="Device ID">
+                  <span className="font-mono text-xs break-all">{device.id}</span>
+                </Row>
+              </dl>
+            </div>
+          </details>
         </div>
 
         <div className="flex flex-col gap-6 lg:col-span-2">
@@ -136,6 +154,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               <Card title="Assigned content">
                 <AssignmentSelect
                   deviceId={device.id}
+                  displayName={device.name ?? device.id}
                   assignment={device.assignment}
                   screens={visibleScreens(
                     allScreens,

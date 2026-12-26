@@ -86,6 +86,7 @@ export function ScreenEditor({
   const [pending, setPending] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [previewLogs, setPreviewLogs] = useState<PreviewLog[]>([]);
+  const [mobileView, setMobileView] = useState<'code' | 'preview'>('code');
   /** html before each AI change, newest last, for undo. */
   const [aiHistory, setAiHistory] = useState<string[]>([]);
   /** Most recent instruction that produced the current draft, saved as generationPrompt. */
@@ -245,7 +246,7 @@ export function ScreenEditor({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Name" className="min-w-56 flex-1">
+        <Field label="Name" className="min-w-0 flex-1 basis-52">
           <input
             className={inputClass}
             value={draft.name}
@@ -257,7 +258,7 @@ export function ScreenEditor({
             disabled={readOnly}
           />
         </Field>
-        <Field label="Description" className="min-w-72 flex-[2]">
+        <Field label="Description" className="min-w-0 flex-1 basis-64">
           <input
             className={inputClass}
             value={draft.description}
@@ -282,7 +283,7 @@ export function ScreenEditor({
             disabled={readOnly}
           />
         </Field>
-        <div className="flex items-center gap-2 pb-0.5">
+        <div className="flex flex-wrap items-center gap-2 pb-0.5">
           {readOnly ? (
             <Button variant="primary" onClick={duplicate} disabled={pending}>
               Duplicate
@@ -326,8 +327,30 @@ export function ScreenEditor({
       )}
       <ErrorText>{error}</ErrorText>
 
+      <div className="flex gap-2 xl:hidden" role="group" aria-label="Editor panel">
+        <Button
+          className="flex-1"
+          variant={mobileView === 'code' ? 'primary' : 'secondary'}
+          aria-pressed={mobileView === 'code'}
+          onClick={() => setMobileView('code')}
+        >
+          Code
+        </Button>
+        <Button
+          className="flex-1"
+          variant={mobileView === 'preview' ? 'primary' : 'secondary'}
+          aria-pressed={mobileView === 'preview'}
+          onClick={() => setMobileView('preview')}
+        >
+          Preview
+        </Button>
+      </div>
+
+      {/* Both panes stay mounted below xl so editor history and preview/AI state survive switching. */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-3">
+        <div
+          className={`${mobileView === 'code' ? 'flex' : 'hidden'} min-w-0 flex-col gap-3 xl:flex`}
+        >
           {!readOnly && (
             <AiPanel
               currentHtml={draft.html}
@@ -354,7 +377,9 @@ export function ScreenEditor({
             &lt;script&gt;. See docs/screen-authoring.md.
           </p>
         </div>
-        <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-4 xl:self-start">
+        <div
+          className={`${mobileView === 'preview' ? 'flex' : 'hidden'} min-w-0 flex-col gap-3 xl:sticky xl:top-4 xl:flex xl:self-start`}
+        >
           <ScreenPreview
             html={draft.html}
             title={draft.name}
