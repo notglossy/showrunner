@@ -19,7 +19,8 @@ import type { GeocodeResult } from '@/lib/settings/geocode';
 import type { KioskSettings, SettingsOverrides } from '@/lib/settings/service';
 
 import { useDraftNavigationGuard } from './draft-navigation';
-import { Button, Card, ErrorText, Field, inputBase, inputClass } from './ui';
+import { SaveBar } from './save-bar';
+import { Button, Card, Field, inputBase, inputClass } from './ui';
 
 export function SettingsForm({
   effective,
@@ -285,13 +286,11 @@ export function SettingsForm({
           </div>
         </Card>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <SaveBar dirty={dirty} pending={pending} error={error} notice={notice}>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? 'Saving…' : 'Save settings'}
+            Save settings
           </Button>
-          {notice && <span className="text-subtle text-sm">{notice}</span>}
-        </div>
-        <ErrorText>{error}</ErrorText>
+        </SaveBar>
       </form>
 
       <div className="flex min-w-0 flex-col gap-4">

@@ -1,13 +1,49 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import type { DeviceCommandRequest } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
 
 import type { Option } from './assignment-select';
+import { commandErrorMessage, formatCommandOutcome } from './device-command-feedback';
 import { Button, ErrorText, inputBase, inputClass } from './ui';
+
+type CommandGroup = 'page' | 'navigate' | 'kiosk';
+
+type GroupFeedback = { message: string | null; error: string | null; pending: boolean };
+
+const EMPTY_FEEDBACK: GroupFeedback = { message: null, error: null, pending: false };
+
+function GroupFeedbackText({ feedback }: { feedback: GroupFeedback }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || (!feedback.message && !feedback.error)) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [feedback.message, feedback.error]);
+
+  if (feedback.error) {
+    return (
+      <p ref={ref} role="alert" className="text-danger text-sm">
+        {feedback.error}
+      </p>
+    );
+  }
+  if (feedback.message) {
+    return (
+      <p ref={ref} role="status" aria-live="polite" className="text-ink text-sm">
+        {feedback.message}
+      </p>
+    );
+  }
+  return null;
+}
 
 export function DeviceCommands({
   deviceId,
@@ -26,40 +62,61 @@ export function DeviceCommands({
   // A live refresh can drop the chosen screen from the options (e.g. built-ins hidden in Settings);
   // fall back to the first one so the select and "Show once" always agree.
   const selectedId = screens.some((s) => s.id === screenId) ? screenId : (screens[0]?.id ?? '');
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Record<CommandGroup, GroupFeedback>>({
+    page: EMPTY_FEEDBACK,
+    navigate: EMPTY_FEEDBACK,
+    kiosk: EMPTY_FEEDBACK,
+  });
 
-  async function send(command: DeviceCommandRequest) {
-    setError(null);
-    setMessage(null);
+  async function send(group: CommandGroup, command: DeviceCommandRequest) {
+    if (feedback[group].pending) return;
+    setFeedback((prev) => ({
+      ...prev,
+      [group]: { message: null, error: null, pending: true },
+    }));
     try {
       const { delivered, queued } = await api<{ delivered: number; queued?: boolean }>(
         `/api/devices/${deviceId}/commands`,
         { method: 'POST', body: command },
       );
-      setMessage(
-        queued
-          ? 'Queued. The display picks it up with its next heartbeat (within about 30 seconds).'
-          : delivered > 0
-            ? `Sent ${command.type} to ${delivered} connection${delivered === 1 ? '' : 's'}.`
-            : command.type === 'navigate'
-              ? "Not delivered: the display isn't connected right now. The navigate request may still be saved as the desired screen."
-              : "Not delivered: the display isn't connected right now.",
-      );
       router.refresh();
+      setFeedback((prev) => ({
+        ...prev,
+        [group]: {
+          message: formatCommandOutcome(command, { delivered, queued }),
+          error: null,
+          pending: false,
+        },
+      }));
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.detail : String(err));
+      setFeedback((prev) => ({
+        ...prev,
+        [group]: { message: null, error: commandErrorMessage(err), pending: false },
+      }));
     }
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => send({ type: 'reload' })}>Reload page</Button>
-        <Button onClick={() => send({ type: 'refreshData' })}>Refresh data</Button>
+      <div className="flex flex-col gap-2" aria-busy={feedback.page.pending || undefined}>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => void send('page', { type: 'reload' })}
+            disabled={feedback.page.pending}
+          >
+            Reload page
+          </Button>
+          <Button
+            onClick={() => void send('page', { type: 'refreshData' })}
+            disabled={feedback.page.pending}
+          >
+            Refresh data
+          </Button>
+        </div>
+        <GroupFeedbackText feedback={feedback.page} />
       </div>
       {claimed && screens.length > 0 && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5" aria-busy={feedback.navigate.pending || undefined}>
           <label htmlFor={pickerId} className="ui-label text-ink">
             Screen to show once
           </label>
@@ -77,42 +134,57 @@ export function DeviceCommands({
               ))}
             </select>
             <Button
-              onClick={() => send({ type: 'navigate', screenId: selectedId })}
-              disabled={!selectedId}
+              onClick={() => void send('navigate', { type: 'navigate', screenId: selectedId })}
+              disabled={!selectedId || feedback.navigate.pending}
             >
               Show once
             </Button>
           </div>
+          <GroupFeedbackText feedback={feedback.navigate} />
         </div>
       )}
       <p className="ui-caption text-subtle">
         &ldquo;Show once&rdquo; switches the display without changing its assignment; on a playlist,
         the chosen screen gets one full dwell before rotation resumes.
       </p>
-      <div className="border-divider mt-1 flex flex-wrap gap-2 border-t pt-3">
-        <Button onClick={() => send({ type: 'openExitMenu' })}>Open exit menu</Button>
-        <Button onClick={() => send({ type: 'openSettings' })}>Open Android settings</Button>
-        {strict && (
+      <div className="flex flex-col gap-2" aria-busy={feedback.kiosk.pending || undefined}>
+        <div className="border-divider mt-1 flex flex-wrap gap-2 border-t pt-3">
           <Button
-            variant="danger"
-            onClick={() =>
-              window.confirm(
-                'Leave strict mode? The app stops being device owner; it stays the Home app.',
-              ) && send({ type: 'exitStrictMode' })
-            }
+            onClick={() => void send('kiosk', { type: 'openExitMenu' })}
+            disabled={feedback.kiosk.pending}
           >
-            Leave strict mode
+            Open exit menu
           </Button>
-        )}
+          <Button
+            onClick={() => void send('kiosk', { type: 'openSettings' })}
+            disabled={feedback.kiosk.pending}
+          >
+            Open Android settings
+          </Button>
+          {strict && (
+            <Button
+              variant="danger"
+              disabled={feedback.kiosk.pending}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Leave strict mode? The app stops being device owner; it stays the Home app.',
+                  )
+                ) {
+                  void send('kiosk', { type: 'exitStrictMode' });
+                }
+              }}
+            >
+              Leave strict mode
+            </Button>
+          )}
+        </div>
+        <GroupFeedbackText feedback={feedback.kiosk} />
       </div>
       <p className="ui-caption text-subtle">
         Kiosk commands run on the display itself. The exit menu opens without asking for the PIN
         when sent from here.
       </p>
-      <p role="status" className="text-ink text-sm empty:hidden">
-        {message}
-      </p>
-      <ErrorText>{error}</ErrorText>
     </div>
   );
 }

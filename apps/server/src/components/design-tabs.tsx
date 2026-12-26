@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+import { DraftLink } from './draft-navigation';
 
 const TABS = [
   { href: '/design', label: 'Theme' },
@@ -17,7 +18,7 @@ export function DesignTabs() {
       {TABS.map((tab) => {
         const active = pathname === tab.href;
         return (
-          <Link
+          <DraftLink
             key={tab.href}
             href={tab.href}
             aria-current={active ? 'page' : undefined}
@@ -28,7 +29,7 @@ export function DesignTabs() {
             }`}
           >
             {tab.label}
-          </Link>
+          </DraftLink>
         );
       })}
     </nav>
