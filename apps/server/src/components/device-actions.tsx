@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import type { DeviceCommandRequest } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
@@ -21,9 +21,10 @@ export function DeviceCommands({
   strict: boolean;
 }) {
   const router = useRouter();
+  const pickerId = useId();
   const [screenId, setScreenId] = useState(screens[0]?.id ?? '');
   // A live refresh can drop the chosen screen from the options (e.g. built-ins hidden in Settings);
-  // fall back to the first one so the select and "Show now" always agree.
+  // fall back to the first one so the select and "Show once" always agree.
   const selectedId = screens.some((s) => s.id === screenId) ? screenId : (screens[0]?.id ?? '');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,29 +59,35 @@ export function DeviceCommands({
         <Button onClick={() => send({ type: 'refreshData' })}>Refresh data</Button>
       </div>
       {claimed && screens.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          <select
-            className={`${inputBase} min-w-48 flex-1`}
-            value={selectedId}
-            onChange={(e) => setScreenId(e.target.value)}
-          >
-            {screens.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            onClick={() => send({ type: 'navigate', screenId: selectedId })}
-            disabled={!selectedId}
-          >
-            Show now
-          </Button>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={pickerId} className="text-ink text-sm font-medium">
+            Screen to show once
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <select
+              id={pickerId}
+              className={`${inputBase} min-w-48 flex-1`}
+              value={selectedId}
+              onChange={(e) => setScreenId(e.target.value)}
+            >
+              {screens.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <Button
+              onClick={() => send({ type: 'navigate', screenId: selectedId })}
+              disabled={!selectedId}
+            >
+              Show once
+            </Button>
+          </div>
         </div>
       )}
       <p className="text-subtle text-xs">
-        &ldquo;Show now&rdquo; switches the display without changing its assignment; a playlist
-        resumes after one dwell.
+        &ldquo;Show once&rdquo; switches the display without changing its assignment; on a playlist,
+        the chosen screen gets one full dwell before rotation resumes.
       </p>
       <div className="border-graphite/40 mt-1 flex flex-wrap gap-2 border-t pt-3">
         <Button onClick={() => send({ type: 'openExitMenu' })}>Open exit menu</Button>

@@ -1,12 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { DeviceAssignment } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
 
-import { inputClass } from './ui';
+import { Button, inputClass } from './ui';
 
 export interface Option {
   id: string;
@@ -27,51 +27,79 @@ function decode(value: string): DeviceAssignment {
   return { type: 'none' };
 }
 
-/** Screen/playlist picker that assigns immediately. */
+/** Screen/playlist picker that stages changes until Apply assignment is clicked. */
 export function AssignmentSelect({
   deviceId,
+  displayName,
   assignment,
   screens,
   playlists,
   disabled,
 }: {
   deviceId: string;
+  displayName: string;
   assignment: DeviceAssignment;
   screens: Option[];
   playlists: Option[];
   disabled?: boolean;
 }) {
   const router = useRouter();
-  const [value, setValue] = useState(encode(assignment));
+  const serverValue = encode(assignment);
+  const [baseline, setBaseline] = useState(serverValue);
+  const [lastServerValue, setLastServerValue] = useState(serverValue);
+  const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
+  const savingRef = useRef(false);
 
-  async function change(next: string) {
-    const previous = value;
-    setValue(next);
+  // Track clean server refreshes immediately, but never overwrite an unsaved choice.
+  if (serverValue !== lastServerValue) {
+    setLastServerValue(serverValue);
+    setBaseline(serverValue);
+    if (draft === serverValue) setDraft(null);
+  }
+
+  const dirty = draft !== null && draft !== baseline;
+  const value = draft ?? baseline;
+
+  async function save() {
+    if (savingRef.current || !dirty) return;
+    const next = value;
+    savingRef.current = true;
     setPending(true);
     setError(null);
+    setSaved(false);
     try {
       await api(`/api/devices/${deviceId}`, {
         method: 'PATCH',
         body: { assignment: decode(next) },
       });
+      setBaseline(next);
+      setDraft(null);
+      setSaved(true);
       router.refresh();
     } catch (err) {
-      setValue(previous);
       setError(err instanceof ApiClientError ? err.detail : String(err));
     } finally {
+      savingRef.current = false;
       setPending(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex w-full max-w-[230px] min-w-0 flex-col gap-1.5">
       <select
-        className={inputClass}
+        aria-label={`Assignment for ${displayName}`}
+        className={`${inputClass} min-w-0`}
         value={value}
         disabled={disabled || pending}
-        onChange={(e) => change(e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value;
+          setDraft(next === baseline ? null : next);
+          setError(null);
+          setSaved(false);
+        }}
       >
         <option value="none">— Nothing assigned —</option>
         <optgroup label="Screens">
@@ -91,7 +119,28 @@ export function AssignmentSelect({
           </optgroup>
         )}
       </select>
-      {error && <span className="text-danger text-xs">{error}</span>}
+      {dirty && (
+        <div>
+          <Button size="sm" variant="primary" onClick={save} disabled={disabled || pending}>
+            {pending ? 'Saving…' : 'Apply assignment'}
+          </Button>
+        </div>
+      )}
+      {pending && (
+        <p role="status" className="text-subtle text-xs">
+          Saving assignment…
+        </p>
+      )}
+      {!pending && saved && !dirty && (
+        <p role="status" className="text-ink text-xs">
+          Assignment saved.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-danger text-xs">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

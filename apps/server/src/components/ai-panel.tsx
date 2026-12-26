@@ -176,12 +176,16 @@ export function AiPanel({
 
   if (config && !config.configured) {
     return (
-      <Card title="Generate with AI">
-        <p className="text-subtle text-sm">
+      <details className="text-xs">
+        <summary className="text-subtle hover:text-ink cursor-pointer underline underline-offset-2">
+          Set up AI generation
+        </summary>
+        <p className="text-subtle mt-2 text-sm">
           AI generation is off. Set <code>AI_API_KEY</code> (and optionally <code>AI_BASE_URL</code>
-          , <code>AI_MODEL</code>) on the server to enable it.
+          , <code>AI_MODEL</code>) in the server environment or <code>.env</code>, then restart the
+          server.
         </p>
-      </Card>
+      </details>
     );
   }
 

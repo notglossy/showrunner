@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { UpdateThemeRequest } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
+import { contrastWarnings } from '@/lib/design/contrast';
 import {
   type Theme,
   THEME_COLORS,
@@ -43,6 +44,30 @@ export function DesignTheme({ state }: { state: ThemeState }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = previewDialogRef.current;
+    if (!dialog) return;
+    if (previewOpen && !dialog.open) dialog.showModal();
+    else if (!previewOpen && dialog.open) dialog.close();
+  }, [previewOpen]);
+
+  // A modal left open across the lg breakpoint would hide behind lg:hidden while still trapping focus.
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setPreviewOpen(false);
+    };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+
+  function closePreview() {
+    setPreviewOpen(false);
+  }
 
   const valid = THEME_COLORS.every((t) => HEX.test(colors[t.key]));
   const dirty =
@@ -105,8 +130,54 @@ export function DesignTheme({ state }: { state: ThemeState }) {
   }
 
   const c = colors;
-  const sampleOk = valid;
-  const bg = sampleOk ? c.bg : saved.colors.bg;
+  const previewColor = (key: ThemeColorKey) => (HEX.test(c[key]) ? c[key] : saved.colors[key]);
+  const warnings = contrastWarnings(colors);
+  const previewContent = (
+    <div
+      className="overflow-hidden rounded border"
+      style={{
+        background: previewColor('bg'),
+        borderColor: previewColor('border'),
+        color: previewColor('text'),
+        fontFamily: stack(fonts.body, 'system-ui, sans-serif'),
+      }}
+    >
+      <div className="flex flex-col items-center gap-4 px-4 py-8 text-center">
+        <div
+          className="text-sm tracking-tight uppercase"
+          style={{
+            color: previewColor('accentText'),
+            fontFamily: stack(fonts.mono, 'monospace'),
+          }}
+        >
+          SAT 11 OCT
+        </div>
+        <div className="flex items-start">
+          <div
+            className="text-6xl leading-none font-medium sm:text-7xl"
+            style={{
+              color: previewColor('text'),
+              fontFamily: stack(fonts.display, 'system-ui, sans-serif'),
+            }}
+          >
+            12:34
+          </div>
+          <span
+            className="mt-1 ml-2 font-mono text-lg"
+            style={{ color: previewColor('textFaint') }}
+          >
+            PM
+          </span>
+        </div>
+        <p className="text-base" style={{ color: previewColor('textMuted') }}>
+          Good afternoon
+        </p>
+      </div>
+      <div className="h-2" style={{ background: previewColor('surface') }}>
+        <div className="h-full w-1/2" style={{ background: previewColor('accent') }} />
+      </div>
+    </div>
+  );
 
   return (
     <Card title="Theme">
@@ -116,6 +187,18 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           built-in screens follow them; your own screens follow them when they use the variables.
         </p>
 
+        <div className="sticky top-2 z-20 flex lg:hidden">
+          <Button
+            variant="secondary"
+            className="bg-ground w-full shadow-sm"
+            aria-expanded={previewOpen}
+            aria-controls="theme-preview-dialog"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview theme
+          </Button>
+        </div>
+
         <div className="grid gap-6 lg:grid-cols-3">
           {GROUPS.map((group) => (
             <div key={group.id} className="flex flex-col gap-4">
@@ -124,6 +207,14 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                 const value = colors[t.key];
                 const ok = HEX.test(value);
                 const changed = ok && value.toLowerCase() !== t.default;
+                const fieldWarnings = warnings.filter((w) => w.foreground === t.key);
+                const describedBy =
+                  [
+                    !ok ? `hex-hint-${t.key}` : null,
+                    ...fieldWarnings.map((w) => `contrast-${w.foreground}-${w.background}`),
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined;
                 return (
                   <div key={t.key} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
@@ -148,7 +239,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                         type="text"
                         aria-label={`${t.label} hex`}
                         aria-invalid={!ok}
-                        aria-describedby={ok ? undefined : `hex-hint-${t.key}`}
+                        aria-describedby={describedBy}
                         spellCheck={false}
                         maxLength={7}
                         className={`${inputBase} min-w-0 flex-1 font-mono ${ok ? '' : 'border-danger'}`}
@@ -167,6 +258,18 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                         Use #rrggbb
                       </span>
                     )}
+                    {fieldWarnings.map((w) => (
+                      <p
+                        key={`${w.foreground}-${w.background}`}
+                        id={`contrast-${w.foreground}-${w.background}`}
+                        role="status"
+                        className="text-danger text-xs"
+                      >
+                        Contrast warning (advisory): {w.foregroundLabel} on {w.backgroundLabel} is{' '}
+                        {w.ratio.toFixed(2)}:1, below WCAG AA&apos;s {w.minimum}:1 for normal text.
+                        Saving is still allowed.
+                      </p>
+                    ))}
                     <code className="text-subtle font-mono text-xs">{t.cssVar}</code>
                   </div>
                 );
@@ -226,53 +329,27 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <h3 className="label-mono text-ink">Preview</h3>
-          <div
-            className="flex flex-col gap-3 rounded border p-5"
-            style={{
-              background: bg,
-              borderColor: sampleOk ? c.border : saved.colors.border,
-              fontFamily: stack(fonts.body, 'system-ui, sans-serif'),
-            }}
-          >
-            <div
-              className="text-6xl leading-none"
-              style={{ color: '#fff', fontFamily: stack(fonts.display, 'system-ui, sans-serif') }}
-            >
-              12:34
+        <dialog
+          id="theme-preview-dialog"
+          ref={previewDialogRef}
+          aria-label="Theme preview"
+          onClose={() => setPreviewOpen(false)}
+          className="bg-ground text-ink fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 p-4 sm:p-6 lg:hidden"
+        >
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="label-mono text-ink">Preview</h3>
+              <Button variant="secondary" onClick={closePreview}>
+                Back to controls
+              </Button>
             </div>
-            <p style={{ color: sampleOk ? c.text : saved.colors.text }}>
-              Body text in the main text color.
-            </p>
-            <p style={{ color: sampleOk ? c.textMuted : saved.colors.textMuted }}>
-              Muted text for secondary lines.
-            </p>
-            <p style={{ color: sampleOk ? c.textFaint : saved.colors.textFaint }}>
-              Faint text for labels and readouts.
-            </p>
-            <div
-              className="flex flex-col gap-2 rounded border p-3"
-              style={{
-                background: sampleOk ? c.surface : saved.colors.surface,
-                borderColor: sampleOk ? c.border : saved.colors.border,
-              }}
-            >
-              <div
-                className="h-2 rounded"
-                style={{ background: sampleOk ? c.accent : saved.colors.accent }}
-              />
-              <span
-                className="text-sm"
-                style={{
-                  color: sampleOk ? c.accentText : saved.colors.accentText,
-                  fontFamily: stack(fonts.mono, 'monospace'),
-                }}
-              >
-                SAT 11 OCT
-              </span>
-            </div>
+            {previewContent}
           </div>
+        </dialog>
+
+        <div role="region" aria-label="Theme preview" className="hidden flex-col gap-2 lg:flex">
+          <h3 className="label-mono text-ink">Preview</h3>
+          {previewContent}
         </div>
 
         {error && <ErrorText>{error}</ErrorText>}

@@ -56,7 +56,8 @@ export function ClaimDevice({
       <div className="flex flex-wrap gap-2">
         {!pairingCode && (
           <input
-            className={`${inputBase} w-28 font-mono uppercase`}
+            className={`${inputBase} w-28 max-w-full font-mono uppercase`}
+            aria-label="Pairing code"
             placeholder="Code"
             value={code}
             maxLength={6}
@@ -65,7 +66,8 @@ export function ClaimDevice({
           />
         )}
         <input
-          className={`${inputBase} min-w-40 flex-1`}
+          className={`${inputBase} min-w-32 flex-1`}
+          aria-label="Display name"
           placeholder="Name, e.g. Kitchen"
           value={name}
           onChange={(e) => setName(e.target.value)}

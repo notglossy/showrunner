@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
 import type { RegistrationStatus } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
@@ -13,13 +13,40 @@ function countdown(closesAt: string, now: number): string {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 }
 
-/** "Add a display": opens the registration window and counts it down; explains secret mode instead. */
-export function RegistrationWindow({ status }: { status: RegistrationStatus }) {
+interface RegistrationContextValue {
+  status: RegistrationStatus;
+  open: boolean;
+  panelVisible: boolean;
+  pending: boolean;
+  error: string | null;
+  now: number;
+  onTrigger: () => void;
+  closeNow: () => void;
+  hidePanel: () => void;
+}
+
+const RegistrationContext = createContext<RegistrationContextValue | null>(null);
+
+function useRegistration(): RegistrationContextValue {
+  const ctx = useContext(RegistrationContext);
+  if (!ctx) throw new Error('Registration components must be used inside RegistrationProvider');
+  return ctx;
+}
+
+/** Shares registration window state between the page header trigger and the compact panel. */
+export function RegistrationProvider({
+  status,
+  children,
+}: {
+  status: RegistrationStatus;
+  children: ReactNode;
+}) {
   const router = useRouter();
+  const open = status.mode === 'window' && status.open && status.closesAt !== null;
   const [now, setNow] = useState(() => Date.now());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const open = status.mode === 'window' && status.open && status.closesAt !== null;
+  const [panelVisible, setPanelVisible] = useState(open);
 
   // Tick the countdown; once it hits zero, re-render from the server so the window reads closed.
   useEffect(() => {
@@ -37,22 +64,83 @@ export function RegistrationWindow({ status }: { status: RegistrationStatus }) {
     setError(null);
     try {
       await api('/api/devices/registration', { method: 'PUT', body: { open: openNext } });
+      setPanelVisible(openNext);
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.detail : String(err));
+      setPanelVisible(true);
     } finally {
       setPending(false);
     }
   }
 
+  function onTrigger() {
+    if (status.mode === 'secret' || open) {
+      setPanelVisible((v) => !v);
+    } else {
+      void set(true);
+    }
+  }
+
+  return (
+    <RegistrationContext.Provider
+      value={{
+        status,
+        open,
+        panelVisible,
+        pending,
+        error,
+        now,
+        onTrigger,
+        closeNow: () => void set(false),
+        hidePanel: () => setPanelVisible(false),
+      }}
+    >
+      {children}
+    </RegistrationContext.Provider>
+  );
+}
+
+/** Primary header action; keeps the documented "Add a display" label. */
+export function RegistrationTrigger() {
+  const { pending, open, panelVisible, onTrigger } = useRegistration();
+  return (
+    <div className="flex items-center gap-2">
+      {open && !panelVisible && <Badge tone="green">Registration open</Badge>}
+      <Button variant="primary" onClick={onTrigger} disabled={pending}>
+        Add a display
+      </Button>
+    </div>
+  );
+}
+
+/** Compact panel shown only while registration or its instructions are needed. */
+export function RegistrationWindow() {
+  const { status, open, panelVisible, pending, error, now, closeNow, hidePanel } =
+    useRegistration();
+
+  if (!panelVisible) return null;
+
   if (status.mode === 'secret') {
     return (
-      <Card title="Add a display" actions={<Badge tone="gray">Shared secret</Badge>}>
-        <p className="text-subtle text-sm">
+      <Card
+        title="Add a display"
+        className="mb-4"
+        actions={
+          <div className="flex items-center gap-2">
+            <Badge tone="gray">Shared secret</Badge>
+            <Button variant="ghost" size="sm" onClick={hidePanel}>
+              Hide
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-subtle text-sm break-words">
           This server has <code>DEVICE_SHARED_SECRET</code> set, so displays register at any time by
           sending it. Install the app with this server&apos;s address and the secret; the
-          display&apos;s pairing code appears here within a minute.
+          display&apos;s pairing code appears under Waiting to be claimed within a minute.
         </p>
+        <ErrorText>{error}</ErrorText>
       </Card>
     );
   }
@@ -60,6 +148,7 @@ export function RegistrationWindow({ status }: { status: RegistrationStatus }) {
   return (
     <Card
       title="Add a display"
+      className="mb-4"
       actions={
         open ? (
           <Badge tone="green">Open · {countdown(status.closesAt!, now)} left</Badge>
@@ -68,21 +157,20 @@ export function RegistrationWindow({ status }: { status: RegistrationStatus }) {
         )
       }
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-subtle flex-1 text-sm">
-          {open
-            ? 'Waiting for a display to register. Point the app at this server; its pairing code appears below. The window closes when you claim a display.'
-            : 'New displays can register for 10 minutes after you open registration. Displays you have already claimed reconnect on their own.'}
-        </p>
-        {open ? (
-          <Button onClick={() => set(false)} disabled={pending}>
+      <p className="text-subtle text-sm">
+        {open
+          ? 'Open for up to 10 min, closing once you claim a display. Point the app at this server; its code appears under Waiting to be claimed.'
+          : 'Opens for 10 minutes. Displays you have already claimed reconnect on their own.'}
+      </p>
+      <div className="mt-3 flex items-center justify-end gap-2">
+        {open && (
+          <Button variant="secondary" size="sm" onClick={closeNow} disabled={pending}>
             Close now
           </Button>
-        ) : (
-          <Button variant="primary" onClick={() => set(true)} disabled={pending}>
-            {pending ? 'Opening…' : 'Add a display'}
-          </Button>
         )}
+        <Button variant="ghost" size="sm" onClick={hidePanel}>
+          Hide
+        </Button>
       </div>
       <ErrorText>{error}</ErrorText>
     </Card>

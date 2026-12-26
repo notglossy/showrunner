@@ -12,6 +12,8 @@ import { getHideBuiltinScreens } from '@/lib/settings/service';
 // Live state on every request; never prerender.
 export const dynamic = 'force-dynamic';
 
+const columns = 'lg:grid lg:grid-cols-[minmax(0,1fr)_10.5rem_4rem_4rem_7rem] lg:gap-x-3';
+
 export default async function ScreensPage() {
   await requireAdminPage('/screens');
   const all = listScreens();
@@ -43,47 +45,71 @@ export default async function ScreensPage() {
       {screens.length === 0 ? (
         <Empty>No screens yet.</Empty>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="caption-mono border-ink text-subtle border-b text-left">
-              <th className="pr-3 pb-2 font-normal">Name</th>
-              <th className="pr-3 pb-2 font-normal">Source</th>
-              <th className="pr-3 pb-2 font-normal">Size</th>
-              <th className="pr-3 pb-2 font-normal">Used by</th>
-              <th className="pr-3 pb-2 font-normal">Updated</th>
-            </tr>
-          </thead>
-          <tbody className="divide-graphite/30 divide-y">
+        <div>
+          <div
+            aria-hidden="true"
+            className={`caption-mono border-ink text-subtle hidden border-b pb-2 ${columns}`}
+          >
+            <span>Name</span>
+            <span>Source</span>
+            <span>Size</span>
+            <span>Used by</span>
+            <span>Updated</span>
+          </div>
+          <ul className="divide-graphite/30 divide-y">
             {screens.map((s) => (
-              <tr key={s.id}>
-                <td className="py-2.5 pr-3">
+              <li
+                key={s.id}
+                className={`min-w-0 py-3.5 max-lg:first:pt-0 lg:items-center lg:py-2.5 lg:text-sm ${columns}`}
+              >
+                <div className="min-w-0">
                   <Link
                     href={`/screens/${s.id}`}
-                    className="text-ink font-medium underline-offset-2 hover:underline"
+                    className="text-ink inline-block max-w-full font-medium break-words underline-offset-2 hover:underline"
                   >
                     {s.name}
                   </Link>
-                  {s.description && <div className="text-subtle text-xs">{s.description}</div>}
-                </td>
-                <td className="py-2.5 pr-3">
-                  <span className="flex items-center gap-1.5">
-                    <Badge
-                      tone={s.source === 'ai' ? 'blue' : s.source === 'builtin' ? 'gray' : 'green'}
-                    >
-                      {s.source}
-                    </Badge>
-                    {isReadOnlyScreen(s) && <Badge tone="amber">read-only</Badge>}
-                  </span>
-                </td>
-                <td className="text-subtle py-2.5 pr-3">{bytes(s.htmlBytes)}</td>
-                <td className="text-subtle py-2.5 pr-3">{s.used || '—'}</td>
-                <td className="text-subtle py-2.5">
-                  <TimeAgo iso={s.updatedAt.toISOString()} />
-                </td>
-              </tr>
+                  {s.description && (
+                    <p className="text-subtle mt-0.5 text-xs break-words">{s.description}</p>
+                  )}
+                </div>
+                <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs lg:contents">
+                  <div className="col-span-2 min-w-0 lg:col-span-1">
+                    <dt className="caption-mono text-subtle lg:sr-only">Source</dt>
+                    <dd className="mt-1 flex flex-wrap items-center gap-1.5 lg:mt-0 lg:text-sm">
+                      <Badge
+                        tone={
+                          s.source === 'ai' ? 'blue' : s.source === 'builtin' ? 'gray' : 'green'
+                        }
+                      >
+                        {s.source}
+                      </Badge>
+                      {isReadOnlyScreen(s) && <Badge tone="amber">read-only</Badge>}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="caption-mono text-subtle lg:sr-only">Size</dt>
+                    <dd className="text-subtle mt-0.5 break-words lg:mt-0 lg:text-sm">
+                      {bytes(s.htmlBytes)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="caption-mono text-subtle lg:sr-only">Used by</dt>
+                    <dd className="text-subtle mt-0.5 break-words lg:mt-0 lg:text-sm">
+                      {s.used || '—'}
+                    </dd>
+                  </div>
+                  <div className="col-span-2 min-w-0 lg:col-span-1">
+                    <dt className="caption-mono text-subtle lg:sr-only">Updated</dt>
+                    <dd className="text-subtle mt-0.5 break-words lg:mt-0 lg:text-sm">
+                      <TimeAgo iso={s.updatedAt.toISOString()} />
+                    </dd>
+                  </div>
+                </dl>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </div>
       )}
     </>
   );
