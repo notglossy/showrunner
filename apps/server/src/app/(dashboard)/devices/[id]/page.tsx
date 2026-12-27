@@ -8,7 +8,7 @@ import { DeleteDevice, DeviceCommands, RenameDevice } from '@/components/device-
 import { DeviceLogs } from '@/components/device-logs';
 import { DeviceStatus, lastReportedScreenText } from '@/components/device-status';
 import { TimeAgo } from '@/components/time-ago';
-import { Card } from '@/components/ui';
+import { Card, PageHeader } from '@/components/ui';
 import { requireAdminPage } from '@/lib/auth/session';
 import { duration } from '@/lib/client/format';
 import { findDevice, toDeviceView } from '@/lib/devices/service';
@@ -23,11 +23,9 @@ export const dynamic = 'force-dynamic';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 justify-between gap-4 py-1.5 text-sm">
+    <div className="flex justify-between gap-4 py-1.5 text-sm">
       <dt className="shrink-0 ui-caption text-subtle">{label}</dt>
-      <dd className="min-w-0 text-right [overflow-wrap:anywhere] break-words text-ink">
-        {children}
-      </dd>
+      <dd className="min-w-0 text-right break-words text-ink">{children}</dd>
     </div>
   );
 }
@@ -50,23 +48,24 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
   return (
     <>
       <AutoRefresh seconds={10} />
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="min-w-0 text-4xl leading-none font-medium tracking-tight [overflow-wrap:anywhere] text-ink sm:text-5xl">
-          {device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}
-        </h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <DeviceStatus device={device} />
-          <Link
-            href={`/devices/${device.id}/live`}
-            className="ml-3 text-sm text-subtle underline underline-offset-2"
-          >
-            Preview display
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title={
+          <span className="break-words">
+            {device.name ?? `Unclaimed display ${device.pairingCode ?? ''}`}
+          </span>
+        }
+      >
+        <DeviceStatus device={device} />
+        <Link
+          href={`/devices/${device.id}/live`}
+          className="ml-3 text-sm text-subtle underline underline-offset-2"
+        >
+          Preview display
+        </Link>
+      </PageHeader>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-1">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-6 lg:col-span-1">
           <Card title="Status">
             <dl className="divide-y divide-divider">
               <Row label="State">
@@ -75,40 +74,23 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               <Row label="Last heartbeat">
                 <TimeAgo iso={device.lastSeenAt} />
               </Row>
-              <Row label="Assigned">
-                <span className="block [overflow-wrap:anywhere]">
-                  {playlist
-                    ? `${playlist.name} (${
-                        playlist.items.length
-                          ? `${device.playlistPosition + 1}/${playlist.items.length}`
-                          : 'empty'
-                      })`
-                    : device.assignment.type === 'screen'
-                      ? (screenNames[device.assignment.screenId] ?? device.assignment.screenId)
-                      : '—'}
-                </span>
-                <span className="block text-xs text-subtle">
-                  Screen or playlist saved for this display.
-                </span>
+              <Row label="Requested screen">
+                {device.currentScreenId
+                  ? (screenNames[device.currentScreenId] ?? device.currentScreenId)
+                  : '—'}
               </Row>
-              <Row label="Requested">
-                <span className="block [overflow-wrap:anywhere]">
-                  {device.currentScreenId
-                    ? (screenNames[device.currentScreenId] ?? device.currentScreenId)
-                    : '—'}
-                </span>
-                <span className="block text-xs text-subtle">
-                  Screen the server last asked the display to show.
-                </span>
+              <Row label="Last reported screen">
+                {lastReportedScreenText(device, screenNameMap)}
               </Row>
-              <Row label="Last confirmed">
-                <span className="block [overflow-wrap:anywhere]">
-                  {lastReportedScreenText(device, screenNameMap)}
-                </span>
-                <span className="block text-xs text-subtle">
-                  Reported in the last device heartbeat, not a live view.
-                </span>
-              </Row>
+              {playlist && (
+                <Row label="Playlist">
+                  {playlist.name} (
+                  {playlist.items.length
+                    ? `${device.playlistPosition + 1}/${playlist.items.length}`
+                    : 'empty'}
+                  )
+                </Row>
+              )}
             </dl>
           </Card>
           <details className="group rounded border border-divider bg-ground">
@@ -178,10 +160,10 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
           </details>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+        <div className="flex flex-col gap-6 lg:col-span-2">
           {device.claimed ? (
             <>
-              <Card title="Change assignment">
+              <Card title="Assigned content">
                 <AssignmentSelect
                   deviceId={device.id}
                   displayName={device.name ?? device.id}
@@ -199,8 +181,6 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
                   deviceId={device.id}
                   screens={visibleScreens(allScreens, hide)}
                   claimed={device.claimed}
-                  online={device.online}
-                  connected={device.connected}
                   strict={kioskMode === 'strict'}
                 />
               </Card>

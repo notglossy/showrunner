@@ -1,33 +1,16 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
 import type { RegistrationStatus } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
 
 import { Badge, Button, Card, ErrorText } from './ui';
 
-/** Remaining time as m:ss, rounding up so an open window never reads 0:00. */
-export function formatCountdown(closesAt: string, now: number): string {
-  const left = Math.max(0, Math.ceil((Date.parse(closesAt) - now) / 1000));
+function countdown(closesAt: string, now: number): string {
+  const left = Math.max(0, Math.round((Date.parse(closesAt) - now) / 1000));
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-}
-
-/** True once per closesAt timestamp when the deadline has passed, so expiry refreshes never loop. */
-export function shouldRefreshExpiredWindow(
-  closesAt: string | null,
-  now: number,
-  refreshedFor: string | null,
-): boolean {
-  if (!closesAt || refreshedFor === closesAt) return false;
-  return Date.parse(closesAt) <= now;
-}
-
-export function registrationErrorMessage(err: unknown): string {
-  if (err instanceof ApiClientError) return err.detail || 'Could not update registration.';
-  if (err instanceof Error && err.message) return err.message;
-  return 'Could not update registration. Please try again.';
 }
 
 interface RegistrationContextValue {
@@ -36,7 +19,7 @@ interface RegistrationContextValue {
   panelVisible: boolean;
   pending: boolean;
   error: string | null;
-  now: number | null;
+  now: number;
   onTrigger: () => void;
   closeNow: () => void;
   hidePanel: () => void;
@@ -60,40 +43,23 @@ export function RegistrationProvider({
 }) {
   const router = useRouter();
   const open = status.mode === 'window' && status.open && status.closesAt !== null;
-  // Null until mount so server and client first render match and idle pages re-sync immediately.
-  const [now, setNow] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [pending, setPending] = useState(false);
-  const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [panelVisible, setPanelVisible] = useState(open);
-  const expiryRefreshedFor = useRef<string | null>(null);
 
-  // One timer drives both the countdown and a single expiry refresh.
+  // Tick the countdown; once it hits zero, re-render from the server so the window reads closed.
   useEffect(() => {
     if (!open) return;
-    const tick = () => {
+    const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
-      if (shouldRefreshExpiredWindow(status.closesAt, t, expiryRefreshedFor.current)) {
-        expiryRefreshedFor.current = status.closesAt;
-        router.refresh();
-      }
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') tick();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
+      if (status.closesAt && Date.parse(status.closesAt) <= t) router.refresh();
+    }, 1000);
+    return () => clearInterval(id);
   }, [open, status.closesAt, router]);
 
   async function set(openNext: boolean) {
-    if (pendingRef.current) return;
-    pendingRef.current = true;
     setPending(true);
     setError(null);
     try {
@@ -101,26 +67,19 @@ export function RegistrationProvider({
       setPanelVisible(openNext);
       router.refresh();
     } catch (err) {
-      setError(registrationErrorMessage(err));
+      setError(err instanceof ApiClientError ? err.detail : String(err));
       setPanelVisible(true);
     } finally {
-      pendingRef.current = false;
       setPending(false);
     }
   }
 
   function onTrigger() {
-    if (pendingRef.current) return;
     if (status.mode === 'secret' || open) {
       setPanelVisible((v) => !v);
     } else {
       void set(true);
     }
-  }
-
-  function closeNow() {
-    if (pendingRef.current) return;
-    void set(false);
   }
 
   return (
@@ -133,7 +92,7 @@ export function RegistrationProvider({
         error,
         now,
         onTrigger,
-        closeNow,
+        closeNow: () => void set(false),
         hidePanel: () => setPanelVisible(false),
       }}
     >
@@ -144,23 +103,10 @@ export function RegistrationProvider({
 
 /** Primary header action; keeps the documented "Add a display" label. */
 export function RegistrationTrigger() {
-  const { status, pending, open, panelVisible, now, onTrigger, closeNow } = useRegistration();
-  const countdownText =
-    open && now !== null && status.closesAt
-      ? `Registration open · ${formatCountdown(status.closesAt, now)} left`
-      : 'Registration open';
+  const { pending, open, panelVisible, onTrigger } = useRegistration();
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      {open && !panelVisible && (
-        <>
-          <div className="max-w-full">
-            <Badge tone="green">{countdownText}</Badge>
-          </div>
-          <Button variant="secondary" size="sm" onClick={closeNow} disabled={pending}>
-            Close now
-          </Button>
-        </>
-      )}
+    <div className="flex flex-wrap items-center gap-2">
+      {open && !panelVisible && <Badge tone="green">Registration open</Badge>}
       <Button variant="primary" onClick={onTrigger} disabled={pending}>
         Add a display
       </Button>
@@ -205,17 +151,13 @@ export function RegistrationWindow() {
       className="mb-4"
       actions={
         open ? (
-          <Badge tone="green">
-            {now !== null && status.closesAt
-              ? `Open · ${formatCountdown(status.closesAt, now)} left`
-              : 'Open'}
-          </Badge>
+          <Badge tone="green">Open · {countdown(status.closesAt!, now)} left</Badge>
         ) : (
           <Badge tone="gray">Closed</Badge>
         )
       }
     >
-      <p className="text-sm break-words text-subtle">
+      <p className="text-sm text-subtle">
         {open
           ? 'Open for up to 10 min, closing once you claim a display. Point the app at this server; its code appears under Waiting to be claimed.'
           : 'Opens for 10 minutes. Displays you have already claimed reconnect on their own.'}

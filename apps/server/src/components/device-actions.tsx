@@ -7,11 +7,7 @@ import type { DeviceCommandRequest } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
 
 import type { Option } from './assignment-select';
-import {
-  commandErrorMessage,
-  formatCommandOutcome,
-  pageCommandAvailability,
-} from './device-command-feedback';
+import { commandErrorMessage, formatCommandOutcome } from './device-command-feedback';
 import { Button, ErrorText, inputBase, inputClass } from './ui';
 
 type CommandGroup = 'page' | 'navigate' | 'kiosk';
@@ -51,19 +47,14 @@ export function DeviceCommands({
   screens,
   claimed,
   strict,
-  online,
-  connected,
 }: {
   deviceId: string;
   screens: Option[];
   claimed: boolean;
   strict: boolean;
-  online: boolean;
-  connected: boolean;
 }) {
   const router = useRouter();
   const pickerId = useId();
-  const liveAvailability = pageCommandAvailability({ online, connected });
   const [screenId, setScreenId] = useState(screens[0]?.id ?? '');
   // A live refresh can drop the chosen screen from the options (e.g. built-ins hidden in Settings);
   // fall back to the first one so the select and "Show once" always agree.
@@ -76,13 +67,6 @@ export function DeviceCommands({
 
   async function send(group: CommandGroup, command: DeviceCommandRequest) {
     if (feedback[group].pending) return;
-    if (group !== 'kiosk' && !liveAvailability.available) {
-      setFeedback((prev) => ({
-        ...prev,
-        [group]: { message: null, error: liveAvailability.reason, pending: false },
-      }));
-      return;
-    }
     setFeedback((prev) => ({
       ...prev,
       [group]: { message: null, error: null, pending: true },
@@ -111,18 +95,17 @@ export function DeviceCommands({
 
   return (
     <div className="flex flex-col gap-3">
-      {liveAvailability.reason && <p className="text-sm text-subtle">{liveAvailability.reason}</p>}
       <div className="flex flex-col gap-2" aria-busy={feedback.page.pending || undefined}>
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => void send('page', { type: 'reload' })}
-            disabled={!liveAvailability.available || feedback.page.pending}
+            disabled={feedback.page.pending}
           >
             Reload page
           </Button>
           <Button
             onClick={() => void send('page', { type: 'refreshData' })}
-            disabled={!liveAvailability.available || feedback.page.pending}
+            disabled={feedback.page.pending}
           >
             Refresh data
           </Button>
@@ -140,7 +123,6 @@ export function DeviceCommands({
               className={`${inputBase} w-full min-w-0 sm:w-auto sm:min-w-48 sm:flex-1`}
               value={selectedId}
               onChange={(e) => setScreenId(e.target.value)}
-              disabled={!liveAvailability.available || feedback.navigate.pending}
             >
               {screens.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -150,7 +132,7 @@ export function DeviceCommands({
             </select>
             <Button
               onClick={() => void send('navigate', { type: 'navigate', screenId: selectedId })}
-              disabled={!liveAvailability.available || !selectedId || feedback.navigate.pending}
+              disabled={!selectedId || feedback.navigate.pending}
             >
               Show once
             </Button>
@@ -197,9 +179,8 @@ export function DeviceCommands({
         <GroupFeedbackText feedback={feedback.kiosk} />
       </div>
       <p className="ui-caption text-subtle">
-        Kiosk commands run on the display itself and are available even while the page is
-        disconnected. They are queued for the device&apos;s next heartbeat and expire after 5
-        minutes. The exit menu opens without asking for the PIN when sent from here.
+        Kiosk commands run on the display itself. The exit menu opens without asking for the PIN
+        when sent from here.
       </p>
     </div>
   );
@@ -286,7 +267,6 @@ export function DeleteDevice({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   async function remove() {
-    if (pending) return;
     if (
       !window.confirm(
         `Delete "${name}"? If the app is still running it will register again and show a new pairing code.`,
@@ -325,12 +305,7 @@ export function DeleteDevice({
   }
   return (
     <div className="flex flex-col gap-1">
-      <Button
-        variant="danger"
-        onClick={() => void remove()}
-        aria-disabled={pending}
-        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-      >
+      <Button variant="danger" onClick={() => void remove()} disabled={pending}>
         {pending ? 'Deleting…' : 'Delete device'}
       </Button>
       <ErrorText>{error}</ErrorText>

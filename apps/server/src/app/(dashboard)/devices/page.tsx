@@ -4,7 +4,6 @@ import { AssignmentSelect } from '@/components/assignment-select';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { ClaimDevice } from '@/components/claim-device';
 import { DeleteDevice } from '@/components/device-actions';
-import { DeviceRowActions } from '@/components/device-row-actions';
 import { DeviceStatus, lastReportedScreenText } from '@/components/device-status';
 import {
   RegistrationProvider,
@@ -48,14 +47,14 @@ export default async function DevicesPage() {
           <Empty>No claimed displays yet. Install the app on a device and claim it here.</Empty>
         ) : (
           <div className="lg:overflow-x-auto">
-            <table className="block w-full min-w-0 text-sm lg:table">
+            <table className="w-full text-sm">
               <thead className="hidden border-b border-divider text-left ui-caption text-subtle lg:table-header-group">
                 <tr>
                   <th className="pr-3 pb-2">Name</th>
                   <th className="pr-3 pb-2">Status</th>
                   <th className="pr-3 pb-2">Last seen</th>
-                  <th className="pr-3 pb-2">Requested / confirmed</th>
-                  <th className="w-64 pr-3 pb-2">Assigned</th>
+                  <th className="pr-3 pb-2">Requested / reported</th>
+                  <th className="w-64 pr-3 pb-2">Assigned content</th>
                   <th className="pb-2">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -67,34 +66,23 @@ export default async function DevicesPage() {
                     key={d.id}
                     className="flex min-w-0 flex-col gap-1.5 py-3 lg:table-row lg:py-0"
                   >
-                    <td className="order-1 flex min-w-0 items-center justify-between gap-2 break-words lg:table-cell lg:py-2.5 lg:pr-3">
-                      <div className="min-w-0">
-                        <Link
-                          href={`/devices/${d.id}`}
-                          className="font-medium [overflow-wrap:anywhere] text-ink underline-offset-2 hover:underline"
-                        >
-                          {d.name ?? d.id}
-                        </Link>
-                        <div className="hidden min-w-0 text-xs [overflow-wrap:anywhere] text-subtle lg:block">
-                          {d.model}
-                        </div>
-                      </div>
-                      <div className="shrink-0 lg:hidden">
-                        <DeviceRowActions
-                          deviceId={d.id}
-                          name={d.name ?? d.id}
-                          href={`/devices/${d.id}`}
-                        />
-                      </div>
+                    <td className="order-1 min-w-0 break-words lg:py-2.5 lg:pr-3">
+                      <Link
+                        href={`/devices/${d.id}`}
+                        className="font-medium text-ink underline-offset-2 hover:underline"
+                      >
+                        {d.name}
+                      </Link>
+                      <div className="hidden text-xs text-subtle lg:block">{d.model}</div>
                     </td>
                     <td className="order-2 lg:py-2.5 lg:pr-3">
                       <DeviceStatus device={d} />
                     </td>
-                    <td className="order-4 min-w-0 text-xs [overflow-wrap:anywhere] text-subtle lg:py-2.5 lg:pr-3 lg:text-sm">
+                    <td className="order-4 text-xs text-subtle lg:py-2.5 lg:pr-3 lg:text-sm">
                       <TimeAgo iso={d.lastSeenAt} />
                       <span className="lg:hidden"> · {d.model}</span>
                     </td>
-                    <td className="order-3 min-w-0 text-xs [overflow-wrap:anywhere] break-words lg:py-2.5 lg:pr-3">
+                    <td className="order-3 text-xs break-words lg:py-2.5 lg:pr-3">
                       <div>
                         <span className="text-subtle">Requested:</span>{' '}
                         <span className="text-ink">
@@ -104,12 +92,11 @@ export default async function DevicesPage() {
                         </span>
                       </div>
                       <div>
-                        <span className="text-subtle">Last confirmed:</span>{' '}
+                        <span className="text-subtle">Last reported:</span>{' '}
                         <span className="text-ink">{lastReportedScreenText(d, screenName)}</span>
                       </div>
                     </td>
                     <td className="order-5 min-w-0 lg:w-64 lg:py-2.5 lg:pr-3">
-                      <span className="mb-1 block text-xs text-subtle lg:hidden">Assigned</span>
                       <AssignmentSelect
                         deviceId={d.id}
                         displayName={d.name ?? d.id}
@@ -122,7 +109,7 @@ export default async function DevicesPage() {
                         playlists={playlists}
                       />
                     </td>
-                    <td className="hidden text-right lg:table-cell lg:py-2.5">
+                    <td className="order-6 text-right lg:py-2.5">
                       <DeleteDevice deviceId={d.id} name={d.name ?? d.id} icon />
                     </td>
                   </tr>
@@ -156,30 +143,21 @@ export default async function DevicesPage() {
                   key={d.id}
                   className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-4"
                 >
-                  <div className="flex min-w-0 items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/devices/${d.id}`}
-                        className="font-mono text-xl font-semibold tracking-widest break-all text-ink underline-offset-4 hover:underline sm:text-2xl"
-                      >
-                        {d.pairingCode}
-                      </Link>
-                      <div className="min-w-0 text-xs [overflow-wrap:anywhere] break-words text-subtle">
-                        {d.model} · registered <TimeAgo iso={d.registeredAt} />
-                      </div>
-                    </div>
-                    <div className="shrink-0 lg:hidden">
-                      <DeviceRowActions
-                        deviceId={d.id}
-                        name={`unclaimed display ${d.pairingCode ?? d.id}`}
-                        href={`/devices/${d.id}`}
-                      />
+                  <div className="min-w-0">
+                    <Link
+                      href={`/devices/${d.id}`}
+                      className="font-mono text-xl font-semibold tracking-widest break-all text-ink underline-offset-4 hover:underline sm:text-2xl"
+                    >
+                      {d.pairingCode}
+                    </Link>
+                    <div className="text-xs break-words text-subtle">
+                      {d.model} · registered <TimeAgo iso={d.registeredAt} />
                     </div>
                   </div>
                   <div className="w-full min-w-0 lg:min-w-60 lg:flex-1">
                     <ClaimDevice pairingCode={d.pairingCode ?? ''} />
                   </div>
-                  <div className="hidden self-end lg:block">
+                  <div className="self-end">
                     <DeleteDevice
                       deviceId={d.id}
                       name={`unclaimed display ${d.pairingCode ?? d.id}`}

@@ -180,9 +180,6 @@ then tap Connect again). Then it registers and shows the pairing code. The wizar
 home install; the two adb options below do the same without touching the display, and the wizard
 keeps checking for them every 5 seconds.
 
-On **Devices**, **Hide** collapses the instructions but leaves registration open. The countdown
-shows how long is left. Use **Close now** to stop registration early; claiming a display also closes it.
-
 A **running** app (already showing a screen) only reads `config.json` when it starts. To point it at a
 different server, use the exit menu's **Change server…** (hold the top-left corner 3 s, PIN if set),
 or option 2, which applies immediately, or push the file and `adb reboot`.
@@ -264,9 +261,8 @@ Leave strict mode (strict only), Change server… (the setup wizard, prefilled; 
 Reload.
 
 From the dashboard (device page → Commands): **Open exit menu** (no PIN), **Open Android settings**, **Leave strict
-mode**. These wait for the next heartbeat (normally within 30 seconds) and expire after 5 minutes.
-Screens (JavaScript) can't trigger them. **Reload page**, **Refresh data** and **Show once** require
-an online display with a connected page. You can still change the assignment while offline.
+mode**. These are delivered with the device's next heartbeat reply, so they arrive within about 30 seconds, and
+screens (JavaScript) can't trigger them.
 
 ## 5. Troubleshooting
 
@@ -274,7 +270,7 @@ an online display with a connected page. You can still change the assignment whi
 |---|---|
 | Setup screen says all-files access not granted | `adb shell appops set com.notglossy.showrunner MANAGE_EXTERNAL_STORAGE allow` |
 | "Reconnecting…" overlay | Shows after 2 min without a heartbeat ack or when the page fails to load. It lists the server URL and device ID and retries with 5–60 s backoff. Check the server is reachable from the device: `adb shell curl -s http://<server>:3000/api/health` |
-| Page or heartbeat HTTP 401 | The app re-registers automatically. If it persists, check `DEVICE_SHARED_SECRET` matches the config. On a server without a secret, a claimed display that lost its token cannot re-register on its own (see the known limitation below): delete it in the dashboard (Devices → trash, or the display’s actions menu on mobile), open **Add a display**, and it registers again with a new pairing code within about 30 seconds; claim it again. |
+| Page or heartbeat HTTP 401 | The app re-registers automatically. If it persists, check `DEVICE_SHARED_SECRET` matches the config. On a server without a secret, a claimed display that lost its token cannot re-register on its own (see the known limitation below): delete it in the dashboard (Devices → trash), open **Add a display**, and it registers again with a new pairing code within about 30 seconds; claim it again. |
 | "Registration is closed" | The server has no `DEVICE_SHARED_SECRET` and the dashboard's registration window is not open: Devices → **Add a display**, then tap Connect again (or wait: the app retries on its own) within 10 minutes. |
 | Inspect the page | Debug builds enable WebView debugging: `adb forward tcp:9222 localabstract:$(adb shell cat /proc/net/unix \| grep -oE 'webview_devtools_remote_[0-9]+' \| head -1)` then open `chrome://inspect` (or `http://localhost:9222/json`). |
 | adb says `unauthorized` (`adb devices`, or `install.sh` reports it) | The device has not accepted this computer's adb key: the dialog was declined, adb's key changed, or authorizations were revoked. Accept the "Allow USB debugging?" dialog on the device with "Always allow", leaving the kiosk (exit menu) if the dialog is hidden behind it. Still nothing: `adb kill-server && adb connect <device-ip>:5555`, or Developer options → Revoke USB debugging authorizations, then reconnect. Seen on the Echo: over Wi-Fi no dialog appeared at all, even with Android settings in front; plugging in USB brought the dialog up, and after accepting it there the same computer connected over Wi-Fi too. A computer approved months earlier had to be approved again (Android 11 forgets adb keys unused for 7 days unless Developer options → **Disable adb authorization timeout** is on; the timeout is the likely cause, not confirmed). |
