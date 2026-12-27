@@ -21,6 +21,7 @@ import {
   createdHandoffKey,
   useCreatedEditorRouting,
 } from './use-created-editor';
+import { Segment, SegmentedControl } from './view-selection';
 
 export interface EditableScreen {
   id: string | null;
@@ -331,24 +332,22 @@ export function ScreenEditor({
         </>
       )}
 
-      <fieldset className="flex min-w-0 gap-2 xl:hidden" aria-label="Editor panel">
-        <Button
-          className="flex-1"
-          variant={mobileView === 'code' ? 'primary' : 'secondary'}
-          aria-pressed={mobileView === 'code'}
+      <SegmentedControl label="Editor panel" className="w-full min-w-0 xl:hidden">
+        <Segment
+          className="min-w-0 flex-1"
+          selected={mobileView === 'code'}
           onClick={() => setMobileView('code')}
         >
           Code
-        </Button>
-        <Button
-          className="flex-1"
-          variant={mobileView === 'preview' ? 'primary' : 'secondary'}
-          aria-pressed={mobileView === 'preview'}
+        </Segment>
+        <Segment
+          className="min-w-0 flex-1"
+          selected={mobileView === 'preview'}
           onClick={() => setMobileView('preview')}
         >
           Preview
-        </Button>
-      </fieldset>
+        </Segment>
+      </SegmentedControl>
 
       {/* Both panes stay mounted below xl so editor history and preview/AI state survive switching.
           The preview collapses instead of using display:none, which would give its iframe a 0x0

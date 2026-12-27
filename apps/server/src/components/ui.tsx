@@ -64,8 +64,7 @@ export function Button({ variant = 'secondary', size = 'md', className, ...props
 }
 
 /** Input styling without a width, for inputs that size themselves. */
-export const inputBase =
-  'h-10 rounded border border-ink bg-white px-3 text-sm text-ink placeholder:text-subtle disabled:cursor-not-allowed disabled:opacity-50';
+export const inputBase = 'field-chrome h-10 bg-white px-3 text-sm text-ink placeholder:text-subtle';
 export const inputClass = `${inputBase} w-full`;
 
 export function Field({

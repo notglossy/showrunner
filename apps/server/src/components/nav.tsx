@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { DraftLink, useDraftNavigation } from '@/components/draft-navigation';
 import { Logo } from '@/components/logo';
+import { viewChoiceClass } from '@/components/view-selection';
 import { api } from '@/lib/client/api';
 
 const REPO_URL = 'https://github.com/notglossy/showrunner';
@@ -91,7 +92,7 @@ export function Nav({ version }: { version?: string }) {
                 href={link.href}
                 onNavigate={() => setOpen(false)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 rounded p-3 ui-label focus-visible:outline-signal-tint ${active ? 'bg-signal text-white' : 'text-steel hover:bg-gunmetal hover:text-white'}`}
+                className={`flex items-center gap-3 rounded p-3 ui-label ${viewChoiceClass(active, 'dark')}`}
               >
                 {/* Zero-padded index stays mono as a numeric readout. */}
                 <span

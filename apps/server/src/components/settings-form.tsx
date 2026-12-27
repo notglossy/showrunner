@@ -21,6 +21,7 @@ import type { KioskSettings, SettingsOverrides } from '@/lib/settings/service';
 import { useDraftNavigationGuard } from './draft-navigation';
 import { SaveBar } from './save-bar';
 import { settingsFeedback, type SettingsNotice } from './settings-feedback';
+import { getSettingsOverrideStatus } from './settings-override-status';
 import { Button, Card, Field, inputBase, inputClass } from './ui';
 
 export function SettingsForm({
@@ -35,6 +36,7 @@ export function SettingsForm({
   const router = useRouter();
   const [draft, setDraft] = useState(() => createSettingsDraft(effective));
   const [saved, setSaved] = useState(() => effective);
+  const [savedOverrides, setSavedOverrides] = useState(() => overrides);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,12 +94,16 @@ export function SettingsForm({
     setError(null);
     setNotice(null);
     try {
-      const next = await api<{ effective: KioskSettings }>('/api/settings', {
-        method: 'PATCH',
-        body,
-      });
+      const next = await api<{ effective: KioskSettings; overrides: SettingsOverrides }>(
+        '/api/settings',
+        {
+          method: 'PATCH',
+          body,
+        },
+      );
       setDraft((current) => rebaseSettingsDraft(current, submittedDraft, next.effective));
       setSaved(next.effective);
+      setSavedOverrides(next.overrides);
       setNotice({ kind: 'saved', message });
       router.refresh();
     } catch (err) {
@@ -138,25 +144,34 @@ export function SettingsForm({
     setError(null);
     setNotice({
       kind: 'info',
-      message: `${label} set to the default (${String(defaults[key] ?? 'none')}) in draft. Click Save changes to apply.`,
+      message: `${label} set to the default (${String(defaults[key] ?? 'unset')}) in draft. Click Save changes to apply.`,
     });
   };
 
   // Rendered outside Field so the button never sits inside Field's wrapping <label>.
   const defaultHint = (key: keyof KioskSettings, label: string) => {
-    if (draft.resetKeys.has(key)) {
-      return <span className="text-xs text-subtle">Will reset to default on save</span>;
+    const status = getSettingsOverrideStatus(key, savedOverrides, draft.resetKeys);
+    if (status === 'default') return null;
+
+    const defaultValue = String(defaults[key] ?? 'unset');
+    if (status === 'staged-reset') {
+      return (
+        <span className="text-xs font-medium text-ink">
+          Will reset to default ({defaultValue}) on save
+        </span>
+      );
     }
-    return key in overrides ? (
-      <button
-        type="button"
-        className="text-xs text-subtle underline underline-offset-2"
-        onClick={() => resetField(key, label)}
-      >
-        Reset to default ({String(defaults[key] ?? 'none')})
-      </button>
-    ) : (
-      <span className="text-xs text-subtle">Default from environment</span>
+    return (
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="font-medium text-ink">Saved override</span>
+        <button
+          type="button"
+          className="text-subtle underline underline-offset-2"
+          onClick={() => resetField(key, label)}
+        >
+          Reset to default ({defaultValue})
+        </button>
+      </span>
     );
   };
 
@@ -165,6 +180,10 @@ export function SettingsForm({
       <form onSubmit={save} className="flex min-w-0 flex-col gap-6 lg:col-span-2">
         <Card title="Weather location" className="min-w-0">
           <div className="flex flex-col gap-4">
+            <p className="text-sm text-subtle">
+              Search for a place or enter coordinates. Fields use the server defaults unless you
+              save an override.
+            </p>
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap gap-2">
                 <input
@@ -233,7 +252,7 @@ export function SettingsForm({
                 </div>
               </div>
               <div className="flex flex-col gap-2 sm:col-span-2">
-                <Field label="Location name (shown on screens as weather.location.name)">
+                <Field label="Location name">
                   <input
                     className={inputClass}
                     value={form.weatherLocationName}
@@ -242,7 +261,8 @@ export function SettingsForm({
                     aria-describedby="weather-location-name-hint"
                   />
                 </Field>
-                <div id="weather-location-name-hint">
+                <div id="weather-location-name-hint" className="flex flex-col gap-1">
+                  <p className="text-xs text-subtle">A friendly place name shown on screens.</p>
                   {defaultHint('weatherLocationName', 'Location name')}
                 </div>
               </div>
@@ -251,6 +271,10 @@ export function SettingsForm({
         </Card>
 
         <Card title="Units and time" className="min-w-0">
+          <p className="mb-4 text-sm text-subtle">
+            Choose how weather and local time appear. Fields use the server defaults unless you save
+            an override.
+          </p>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
               <Field label="Units">
@@ -310,24 +334,46 @@ export function SettingsForm({
           </p>
           <Button onClick={() => void checkWeather()}>Check weather now</Button>
           {check && <p className="mt-3 text-sm text-ink">{check}</p>}
-          {/* Open-Meteo data is CC BY 4.0, so the settings page credits it here. */}
           <p className="mt-3 text-xs text-subtle">
+            Weather data by{' '}
             <a
               href="https://open-meteo.com/"
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-2 hover:text-ink"
             >
-              Weather data by Open-Meteo.com
+              Open-Meteo.com
             </a>
+            , licensed under{' '}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              CC BY 4.0
+            </a>
+            .
           </p>
         </Card>
         <Card title="About these settings">
           <p className="text-sm text-subtle">
-            Values here override the server&apos;s environment variables (WEATHER_LAT, WEATHER_LON,
-            WEATHER_UNITS, KIOSK_TIMEZONE). Weather is cached for 10 minutes; saving clears the
-            cache and tells every connected display to refresh.
+            Weather is cached for 10 minutes; saving clears the cache and tells every connected
+            display to refresh.
           </p>
+          <details className="mt-4 rounded border border-divider px-3 py-2 text-sm">
+            <summary className="cursor-pointer font-medium text-ink">Configuration details</summary>
+            <div className="mt-3 flex flex-col gap-3 text-xs text-subtle">
+              <p>
+                Latitude, longitude, units and timezone defaults come from <code>WEATHER_LAT</code>,{' '}
+                <code>WEATHER_LON</code>, <code>WEATHER_UNITS</code> and <code>KIOSK_TIMEZONE</code>
+                . Location name defaults to unset.
+              </p>
+              <p>
+                Screens expose the location name as <code>weather.location.name</code>.
+              </p>
+            </div>
+          </details>
         </Card>
       </div>
     </div>
