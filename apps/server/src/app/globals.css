@@ -35,6 +35,11 @@
   --color-signal: #6136f5;
   --color-signal-tint: #a995ff;
   --color-danger: #8f1a10;
+  --color-success: #166534;
+
+  --motion-fast: 125ms;
+  --motion-disclosure: 175ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   --font-sans: 'Space Grotesk', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -96,5 +101,62 @@
 
   &[aria-invalid]:not([aria-invalid='false']) {
     border-color: var(--color-danger);
+  }
+}
+
+/* Animate the contents, not the button's hitbox or focus outline. */
+@utility press-feedback {
+  @media (prefers-reduced-motion: no-preference) {
+    & > [data-press-content] {
+      transition: transform var(--motion-fast) var(--ease-out);
+    }
+
+    &:active:not(:focus-visible):not(:disabled):not([aria-disabled='true']) > [data-press-content] {
+      transform: scale(0.97);
+    }
+  }
+}
+
+/* Native details stay immediate; only pointer activation gains a subtle fade. */
+@utility disclosure-feedback {
+  &::details-content {
+    opacity: 0.75;
+  }
+
+  &[open]::details-content {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:has(> summary:focus:not(:focus-visible))::details-content {
+      transition: opacity var(--motion-disclosure) var(--ease-out);
+    }
+
+    &:has(> summary:focus:not(:focus-visible)) [data-disclosure-indicator] {
+      transition: rotate var(--motion-disclosure) var(--ease-out);
+    }
+
+    @starting-style {
+      &[open]:has(> summary:focus:not(:focus-visible))::details-content {
+        opacity: 0.75;
+      }
+    }
+  }
+}
+
+/* Live regions stay mounted and readable; only their text's opacity softens in. */
+@utility feedback-fade {
+  opacity: 1;
+
+  &:empty {
+    opacity: 0.78;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--motion-fast) var(--ease-out);
+
+    @starting-style {
+      opacity: 0.78;
+    }
   }
 }

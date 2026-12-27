@@ -12,36 +12,42 @@ import {
   formatCommandOutcome,
   pageCommandAvailability,
 } from './device-command-feedback';
+import { FeedbackText, type FeedbackMessage } from './inline-feedback';
 import { Button, ErrorText, inputBase, inputClass } from './ui';
 
 type CommandGroup = 'page' | 'navigate' | 'kiosk';
 
-type GroupFeedback = { message: string | null; error: string | null; pending: boolean };
+type GroupFeedback = { result: FeedbackMessage | null; pending: boolean };
 
-const EMPTY_FEEDBACK: GroupFeedback = { message: null, error: null, pending: false };
+const EMPTY_FEEDBACK: GroupFeedback = { result: null, pending: false };
 
 function GroupFeedbackText({ feedback }: { feedback: GroupFeedback }) {
-  const statusRef = useRef<HTMLOutputElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const isError = feedback.result?.tone === 'error';
 
   useEffect(() => {
-    const el = feedback.error ? errorRef.current : statusRef.current;
-    if (!el || (!feedback.message && !feedback.error)) return;
+    const el = feedback.result?.tone === 'error' ? errorRef.current : statusRef.current;
+    if (!el || !feedback.result) return;
     const rect = el.getBoundingClientRect();
     if (rect.top < 0 || rect.bottom > window.innerHeight) {
       el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
-  }, [feedback.message, feedback.error]);
+  }, [feedback.result]);
 
   // Keep both live regions in the accessibility tree before their text changes.
   return (
     <>
-      <output ref={statusRef} className="block text-sm text-ink empty:sr-only">
-        {feedback.message}
-      </output>
-      <p ref={errorRef} role="alert" className="text-sm text-danger empty:sr-only">
-        {feedback.error}
-      </p>
+      <FeedbackText
+        ref={statusRef}
+        tone={isError ? 'info' : (feedback.result?.tone ?? 'info')}
+        className="text-sm break-words"
+      >
+        {isError ? null : feedback.result?.text}
+      </FeedbackText>
+      <FeedbackText ref={errorRef} tone="error" className="text-sm break-words">
+        {isError ? feedback.result?.text : null}
+      </FeedbackText>
     </>
   );
 }
@@ -79,13 +85,16 @@ export function DeviceCommands({
     if (group !== 'kiosk' && !liveAvailability.available) {
       setFeedback((prev) => ({
         ...prev,
-        [group]: { message: null, error: liveAvailability.reason, pending: false },
+        [group]: {
+          result: liveAvailability.reason ? { tone: 'error', text: liveAvailability.reason } : null,
+          pending: false,
+        },
       }));
       return;
     }
     setFeedback((prev) => ({
       ...prev,
-      [group]: { message: null, error: null, pending: true },
+      [group]: { result: null, pending: true },
     }));
     try {
       const { delivered, queued } = await api<{ delivered: number; queued?: boolean }>(
@@ -96,15 +105,14 @@ export function DeviceCommands({
       setFeedback((prev) => ({
         ...prev,
         [group]: {
-          message: formatCommandOutcome(command, { delivered, queued }),
-          error: null,
+          result: formatCommandOutcome(command, { delivered, queued }),
           pending: false,
         },
       }));
     } catch (err) {
       setFeedback((prev) => ({
         ...prev,
-        [group]: { message: null, error: commandErrorMessage(err), pending: false },
+        [group]: { result: commandErrorMessage(err), pending: false },
       }));
     }
   }

@@ -111,10 +111,14 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
               </Row>
             </dl>
           </Card>
-          <details className="group rounded border border-divider bg-ground">
+          <details className="group rounded border border-divider bg-ground disclosure-feedback">
             <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-4 text-xl leading-none font-medium text-ink select-none">
               Diagnostics
-              <span aria-hidden="true" className="text-subtle group-open:rotate-90">
+              <span
+                aria-hidden="true"
+                data-disclosure-indicator
+                className="text-subtle group-open:rotate-90"
+              >
                 ▸
               </span>
             </summary>
