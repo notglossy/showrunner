@@ -22,9 +22,9 @@ import { Button, Card, inputBase } from './ui';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const GROUPS: { id: ThemeGroup; title: string }[] = [
-  { id: 'background', title: 'Background' },
-  { id: 'text', title: 'Text' },
-  { id: 'accent', title: 'Accent' },
+  { id: 'background', title: 'Surfaces' },
+  { id: 'text', title: 'Typography colours' },
+  { id: 'accent', title: 'Accents' },
 ];
 
 const stack = (family: string, generic: string) => `"${family}", ${generic}`;
@@ -190,8 +190,8 @@ export function DesignTheme({ state }: { state: ThemeState }) {
     <Card title="Theme">
       <div className="flex flex-col gap-6">
         <p className="text-sm text-subtle">
-          Colors and fonts screens can use as CSS variables (var(--sr-accent) and friends). The
-          built-in screens follow them; your own screens follow them when they use the variables.
+          Choose the colours and fonts used on your displays. Built-in screens use these choices
+          automatically, and custom screens can use them too.
         </p>
 
         <div className="sticky top-2 z-20 flex lg:hidden">
@@ -233,7 +233,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                       <input
                         type="color"
                         aria-label={`${t.label} color`}
-                        className="h-10 w-12 shrink-0 cursor-pointer rounded border border-ink bg-white p-1"
+                        className="h-10 w-12 shrink-0 field-chrome cursor-pointer bg-white p-1"
                         value={(ok ? value : lastValid[t.key]).toLowerCase()}
                         disabled={pending}
                         onChange={(e) => {
@@ -249,7 +249,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                         aria-describedby={describedBy}
                         spellCheck={false}
                         maxLength={7}
-                        className={`${inputBase} min-w-0 flex-1 font-mono ${ok ? '' : 'border-danger'}`}
+                        className={`${inputBase} min-w-0 flex-1 font-mono`}
                         value={value}
                         disabled={pending}
                         onChange={(e) => {
@@ -276,7 +276,6 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                         Saving is still allowed.
                       </output>
                     ))}
-                    <code className="font-mono text-xs text-subtle">{t.cssVar}</code>
                   </div>
                 );
               })}
@@ -328,12 +327,49 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                   >
                     Quick brown fox 0123456789
                   </p>
-                  <code className="font-mono text-xs text-subtle">{t.cssVar}</code>
                 </div>
               );
             })}
           </div>
         </div>
+
+        <details className="rounded border border-divider p-4">
+          <summary className="cursor-pointer text-sm font-medium text-ink">CSS variables</summary>
+          <p className="mt-3 text-sm text-subtle">
+            Use these names to apply your theme choices when styling custom screens. For example,{' '}
+            <code className="font-mono text-xs break-all">color: var(--sr-accent);</code>
+          </p>
+          <div className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {GROUPS.map((group) => (
+              <section key={group.id} className="min-w-0">
+                <h4 className="ui-label text-ink">{group.title}</h4>
+                <dl className="mt-3 flex flex-col gap-3">
+                  {THEME_COLORS.filter((t) => t.group === group.id).map((t) => (
+                    <div key={t.key} className="min-w-0">
+                      <dt className="text-xs text-ink">{t.label}</dt>
+                      <dd className="mt-1">
+                        <code className="font-mono text-xs break-all text-subtle">{t.cssVar}</code>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+            <section className="min-w-0">
+              <h4 className="ui-label text-ink">Fonts</h4>
+              <dl className="mt-3 flex flex-col gap-3">
+                {THEME_FONTS.map((t) => (
+                  <div key={t.key} className="min-w-0">
+                    <dt className="text-xs text-ink">{t.label}</dt>
+                    <dd className="mt-1">
+                      <code className="font-mono text-xs break-all text-subtle">{t.cssVar}</code>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
+        </details>
 
         <dialog
           id="theme-preview-dialog"

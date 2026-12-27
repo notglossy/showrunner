@@ -7,6 +7,7 @@ import type { KioskDataPayload } from '@/lib/providers/payload';
 import { deviceUrls, renderKioskDocument } from '@/lib/render/document';
 
 import { Button } from './ui';
+import { Segment, SegmentedControl } from './view-selection';
 
 const CANVAS_W = 1280;
 const CANVAS_H = 800;
@@ -148,20 +149,14 @@ export function ScreenPreview({
         {!live && (
           <>
             <span>Data:</span>
-            <Button
-              size="sm"
-              variant={source === 'sample' ? 'primary' : 'secondary'}
-              onClick={() => setSource('sample')}
-            >
-              Sample
-            </Button>
-            <Button
-              size="sm"
-              variant={source === 'live' ? 'primary' : 'secondary'}
-              onClick={() => setSource('live')}
-            >
-              Live
-            </Button>
+            <SegmentedControl label="Preview data">
+              <Segment selected={source === 'sample'} onClick={() => setSource('sample')}>
+                Sample
+              </Segment>
+              <Segment selected={source === 'live'} onClick={() => setSource('live')}>
+                Live
+              </Segment>
+            </SegmentedControl>
           </>
         )}
         <Button size="sm" variant="ghost" onClick={() => setRenderKey((k) => k + 1)}>

@@ -6,6 +6,7 @@ import { api, ApiClientError } from '@/lib/client/api';
 import type { DeviceLog } from '@/lib/db/schema';
 
 import { Badge, Button, Empty, ErrorText } from './ui';
+import { Segment, SegmentedControl } from './view-selection';
 
 type LogRow = Omit<DeviceLog, 'createdAt'> & { createdAt: string };
 const PAGE = 50;
@@ -78,16 +79,13 @@ export function DeviceLogs({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {(['all', 'error', 'warn', 'info'] as const).map((l) => (
-          <Button
-            key={l}
-            size="sm"
-            variant={level === l ? 'primary' : 'secondary'}
-            onClick={() => setLevel(l)}
-          >
-            {l.charAt(0).toUpperCase() + l.slice(1)}
-          </Button>
-        ))}
+        <SegmentedControl label="Log level" className="max-w-full min-w-0">
+          {(['all', 'error', 'warn', 'info'] as const).map((l) => (
+            <Segment key={l} selected={level === l} onClick={() => setLevel(l)}>
+              {l.charAt(0).toUpperCase() + l.slice(1)}
+            </Segment>
+          ))}
+        </SegmentedControl>
         <label className="ml-auto flex items-center gap-1.5 ui-caption text-subtle">
           <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />{' '}
           Auto-refresh

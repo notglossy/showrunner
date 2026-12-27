@@ -68,3 +68,33 @@
   line-height: 1.4;
   font-weight: 500;
 }
+
+/* Shared control chrome; consumers retain their own dimensions and background. */
+@utility field-chrome {
+  border: 1px solid var(--color-concrete);
+  border-radius: 0.25rem;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      border-color: var(--color-graphite);
+    }
+  }
+
+  &:focus:not(:disabled) {
+    border-color: var(--color-signal);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &[aria-invalid]:not([aria-invalid='false']) {
+    border-color: var(--color-danger);
+  }
+}

@@ -47,7 +47,7 @@ export function LoginForm({ next }: { next: string }) {
         type="password"
         autoFocus
         required
-        className="h-10 rounded border border-ink bg-white px-3 text-sm"
+        className="h-10 field-chrome bg-white px-3 text-sm text-ink"
       />
       {/* oxlint-enable jsx-a11y/no-autofocus */}
       {error && <p className="text-sm text-danger">{error}</p>}

@@ -67,10 +67,15 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
     >
       <div className="space-y-3">
         <p className="text-sm text-subtle">
-          The guide the AI follows when it generates or edits a screen. It defaults to
-          docs/screen-authoring.md. The theme, downloaded fonts and the reply format are added
-          automatically.
+          The guide the AI follows when it generates or edits a screen. It starts from a built-in
+          default. The theme, downloaded fonts and the reply format are added automatically.
         </p>
+        <details className="text-xs text-subtle">
+          <summary className="w-fit cursor-pointer ui-caption text-ink">Technical details</summary>
+          <p className="mt-2">
+            Default source: <code className="font-mono text-ink">docs/screen-authoring.md</code>
+          </p>
+        </details>
         {state.defaultChanged && (
           <p className="rounded border border-signal-tint bg-signal-tint px-3 py-2 text-sm text-ink">
             The built-in guide changed since you edited this (a ShowRunner update). Reset to get the
@@ -78,7 +83,7 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
           </p>
         )}
         <textarea
-          className="min-h-[28rem] w-full rounded border border-graphite bg-ground p-3 font-mono text-xs leading-relaxed text-ink outline-none focus:border-signal"
+          className="min-h-[28rem] w-full field-chrome bg-ground p-3 font-mono text-xs leading-relaxed text-ink"
           value={text}
           spellCheck={false}
           disabled={pending}

@@ -189,11 +189,19 @@ export function RegistrationWindow() {
           </div>
         }
       >
-        <p className="text-sm break-words text-subtle">
-          This server has <code>DEVICE_SHARED_SECRET</code> set, so displays register at any time by
-          sending it. Install the app with this server&apos;s address and the secret; the
-          display&apos;s pairing code appears under Waiting to be claimed within a minute.
+        <p className="text-sm text-subtle">
+          Displays can register at any time with the shared secret. Install the app with this
+          server&apos;s address and the secret; the display&apos;s pairing code appears under
+          Waiting to be claimed within a minute.
         </p>
+        <details className="mt-2 text-xs text-subtle">
+          <summary className="cursor-pointer underline underline-offset-2 hover:text-ink">
+            Server configuration
+          </summary>
+          <p className="mt-2">
+            Registration uses the server&apos;s <code>DEVICE_SHARED_SECRET</code> setting.
+          </p>
+        </details>
         <ErrorText>{error}</ErrorText>
       </Card>
     );
