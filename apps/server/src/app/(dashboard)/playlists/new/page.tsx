@@ -16,7 +16,7 @@ export default async function NewPlaylistPage() {
   );
   return (
     <>
-      <PageHeader title="New playlist" />
+      <PageHeader title="Add playlist" />
       <PlaylistEditor playlist={null} screens={screens} devices={[]} />
     </>
   );

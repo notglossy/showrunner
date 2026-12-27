@@ -381,7 +381,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
             onClick={() => void save()}
             disabled={pending || !valid || !dirty}
           >
-            Save
+            Save changes
           </Button>
         </SaveBar>
       </div>

@@ -114,7 +114,7 @@ export function DesignInstructions({ state }: { state: InstructionsState }) {
             disabled={pending || !dirty || !text.trim()}
             onClick={() => void save()}
           >
-            Save
+            Save changes
           </Button>
         </SaveBar>
       </div>

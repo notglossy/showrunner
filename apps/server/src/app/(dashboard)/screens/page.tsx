@@ -35,7 +35,7 @@ export default async function ScreensPage() {
           href="/screens/new"
           className="inline-flex h-10 items-center rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint"
         >
-          New screen
+          Add screen
         </Link>
       </PageHeader>
       {hidden > 0 && (

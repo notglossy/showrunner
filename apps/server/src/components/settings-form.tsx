@@ -78,7 +78,7 @@ export function SettingsForm({
     setResults(null);
     setNotice({
       kind: 'info',
-      message: `Filled in ${result.label}${result.timezone ? ` (timezone ${result.timezone})` : ''}. Save to apply.`,
+      message: `Filled in ${result.label}${result.timezone ? ` (timezone ${result.timezone})` : ''}. Save changes to apply.`,
     });
   }
 
@@ -138,7 +138,7 @@ export function SettingsForm({
     setError(null);
     setNotice({
       kind: 'info',
-      message: `${label} set to the default (${String(defaults[key] ?? 'none')}) in draft. Click Save settings to apply.`,
+      message: `${label} set to the default (${String(defaults[key] ?? 'none')}) in draft. Click Save changes to apply.`,
     });
   };
 
@@ -298,7 +298,7 @@ export function SettingsForm({
           {...settingsFeedback(notice, dirty, error)}
         >
           <Button type="submit" variant="primary" disabled={pending}>
-            Save settings
+            Save changes
           </Button>
         </SaveBar>
       </form>

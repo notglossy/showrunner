@@ -24,7 +24,7 @@ export default async function NewScreenPage() {
   await requireAdminPage('/screens/new');
   return (
     <>
-      <PageHeader title="New screen" />
+      <PageHeader title="Add screen" />
       <ScreenEditor
         screen={{
           id: null,
