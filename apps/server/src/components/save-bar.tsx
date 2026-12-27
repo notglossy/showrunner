@@ -2,6 +2,7 @@
 
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
+import { FeedbackText } from './inline-feedback';
 import { caretScrollDistance, SAVE_BAR_GAP } from './save-bar-geometry';
 
 export function SaveBar({
@@ -64,7 +65,9 @@ export function SaveBar({
         : saved
           ? 'Saved'
           : 'No changes';
-  const message = error ?? notice;
+  const statusTone =
+    !pending && !dirty && (created || saved) && error === null ? 'success' : 'info';
+  const feedbackClassName = 'max-h-32 w-full overflow-y-auto text-xs leading-4 break-words';
 
   return (
     <div
@@ -72,24 +75,17 @@ export function SaveBar({
       className="sticky bottom-0 z-10 flex min-h-[calc(4rem+env(safe-area-inset-bottom,0px))] flex-col justify-center gap-1.5 border-t border-divider bg-ground px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:gap-2 sm:px-6 sm:pt-3 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
     >
       <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <output
-          aria-live="polite"
-          className="min-w-0 flex-1 text-xs leading-4 font-medium text-ink"
-        >
+        <FeedbackText tone={statusTone} className="min-w-0 flex-1 text-xs leading-4 font-medium">
           {status}
-        </output>
+        </FeedbackText>
         <div className="shrink-0">{children}</div>
       </div>
-      {message && (
-        <p
-          role={error ? 'alert' : 'status'}
-          className={`max-h-32 w-full overflow-y-auto text-xs leading-4 break-words ${
-            error ? 'text-danger' : 'text-subtle'
-          }`}
-        >
-          {message}
-        </p>
-      )}
+      <FeedbackText tone="info" className={feedbackClassName}>
+        {error === null ? notice : null}
+      </FeedbackText>
+      <FeedbackText tone="error" className={feedbackClassName}>
+        {error}
+      </FeedbackText>
     </div>
   );
 }

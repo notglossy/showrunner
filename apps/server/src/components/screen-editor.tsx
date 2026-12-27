@@ -280,11 +280,15 @@ export function ScreenEditor({
           </div>
         )}
       </div>
-      <details ref={detailsRef} className="group rounded border border-divider bg-ground">
+      <details
+        ref={detailsRef}
+        className="group rounded border border-divider bg-ground disclosure-feedback"
+      >
         <summary className="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <span
               aria-hidden="true"
+              data-disclosure-indicator
               className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle group-open:rotate-90"
             />
             Screen details

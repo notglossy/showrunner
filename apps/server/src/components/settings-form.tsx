@@ -361,7 +361,7 @@ export function SettingsForm({
             Weather is cached for 10 minutes; saving clears the cache and tells every connected
             display to refresh.
           </p>
-          <details className="mt-4 rounded border border-divider px-3 py-2 text-sm">
+          <details className="mt-4 rounded border border-divider px-3 py-2 text-sm disclosure-feedback">
             <summary className="cursor-pointer font-medium text-ink">Configuration details</summary>
             <div className="mt-3 flex flex-col gap-3 text-xs text-subtle">
               <p>

@@ -48,7 +48,7 @@ export function Button({ variant = 'secondary', size = 'md', className, ...props
       type="button"
       {...props}
       className={cx(
-        'ui-label inline-flex items-center justify-center gap-2 rounded border whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'ui-label press-feedback inline-flex items-center justify-center gap-2 rounded border whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50',
         size === 'sm' ? 'h-8 px-3' : 'h-10 px-5',
         variant === 'primary' &&
           'border-signal bg-signal hover:border-ink hover:bg-ink hover:text-signal-tint text-white',

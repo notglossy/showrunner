@@ -1,6 +1,8 @@
 import type { DeviceCommandRequest } from '@/lib/api/types';
 import { ApiClientError } from '@/lib/client/api';
 
+import type { FeedbackMessage } from './inline-feedback';
+
 const COMMAND_LABELS: Record<DeviceCommandRequest['type'], string> = {
   reload: 'Reload page',
   refreshData: 'Refresh data',
@@ -10,21 +12,31 @@ const COMMAND_LABELS: Record<DeviceCommandRequest['type'], string> = {
   exitStrictMode: 'Leave strict mode',
 };
 
-/** Feedback text for a command response, keeping queued, delivered and undelivered distinct. */
+/** Feedback for a command response, keeping queued, delivered and undelivered distinct. */
 export function formatCommandOutcome(
   command: DeviceCommandRequest,
   result: { delivered: number; queued?: boolean },
-): string {
+): FeedbackMessage {
   const label = COMMAND_LABELS[command.type];
   if (result.queued) {
-    return `${label} queued for the display's next heartbeat. Queued commands expire after 5 minutes.`;
+    return {
+      tone: 'info',
+      text: `${label} queued for the display's next heartbeat. Queued commands expire after 5 minutes.`,
+    };
   }
   if (result.delivered > 0) {
-    return `${label} sent to ${result.delivered} connection${result.delivered === 1 ? '' : 's'}.`;
+    return {
+      tone: 'success',
+      text: `${label} sent to ${result.delivered} connection${result.delivered === 1 ? '' : 's'}.`,
+    };
   }
-  return command.type === 'navigate'
-    ? "Show once not delivered: the display isn't connected right now. The navigate request may still be saved as the desired screen."
-    : `${label} not delivered: the display isn't connected right now.`;
+  return {
+    tone: 'error',
+    text:
+      command.type === 'navigate'
+        ? "Show once not delivered: the display isn't connected right now. The navigate request may still be saved as the desired screen."
+        : `${label} not delivered: the display isn't connected right now.`,
+  };
 }
 
 /** Availability of live page commands (reload, refreshData, navigate), with a short visible reason. */
@@ -53,9 +65,11 @@ export function pageCommandAvailability({
   return { available: true, reason: null };
 }
 
-/** User-facing error message for a failed command request. */
-export function commandErrorMessage(err: unknown): string {
-  if (err instanceof ApiClientError) return err.detail || 'The server rejected the command.';
-  if (err instanceof Error && err.message) return err.message;
-  return 'Could not send the command. Please try again.';
+/** User-facing error feedback for a failed command request. */
+export function commandErrorMessage(err: unknown): FeedbackMessage {
+  if (err instanceof ApiClientError) {
+    return { tone: 'error', text: err.detail || 'The server rejected the command.' };
+  }
+  if (err instanceof Error && err.message) return { tone: 'error', text: err.message };
+  return { tone: 'error', text: 'Could not send the command. Please try again.' };
 }

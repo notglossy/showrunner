@@ -333,7 +333,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           </div>
         </div>
 
-        <details className="rounded border border-divider p-4">
+        <details className="rounded border border-divider p-4 disclosure-feedback">
           <summary className="cursor-pointer text-sm font-medium text-ink">CSS variables</summary>
           <p className="mt-3 text-sm text-subtle">
             Use these names to apply your theme choices when styling custom screens. For example,{' '}

@@ -134,12 +134,13 @@ export default async function DevicesPage() {
       </Card>
 
       {unclaimed.length > 0 && (
-        <details className="group mb-4 rounded border border-divider bg-ground">
+        <details className="group mb-4 rounded border border-divider bg-ground disclosure-feedback">
           <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2 text-base font-medium text-ink">
               <span
                 aria-hidden="true"
-                className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle transition-transform group-open:rotate-90"
+                data-disclosure-indicator
+                className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle group-open:rotate-90"
               />
               Waiting to be claimed <Badge tone="amber">{unclaimed.length}</Badge>
             </span>
@@ -193,12 +194,13 @@ export default async function DevicesPage() {
         </details>
       )}
 
-      <details className="group rounded border border-divider bg-ground">
+      <details className="group rounded border border-divider bg-ground disclosure-feedback">
         <summary className="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle transition-transform group-open:rotate-90"
+              data-disclosure-indicator
+              className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle group-open:rotate-90"
             />
             Claim by code
           </span>
