@@ -104,12 +104,14 @@
   }
 }
 
-/* Physical pointer feedback; keyboard and disabled controls remain stationary. */
+/* Animate the contents, not the button's hitbox or focus outline. */
 @utility press-feedback {
   @media (prefers-reduced-motion: no-preference) {
-    transition: transform var(--motion-fast) var(--ease-out);
+    & > [data-press-content] {
+      transition: transform var(--motion-fast) var(--ease-out);
+    }
 
-    &:active:not(:focus-visible):not(:disabled):not([aria-disabled='true']) {
+    &:active:not(:focus-visible):not(:disabled):not([aria-disabled='true']) > [data-press-content] {
       transform: scale(0.97);
     }
   }

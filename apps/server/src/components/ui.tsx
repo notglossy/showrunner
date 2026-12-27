@@ -42,13 +42,19 @@ type ButtonProps = ComponentProps<'button'> & {
   size?: 'sm' | 'md';
 };
 
-export function Button({ variant = 'secondary', size = 'md', className, ...props }: ButtonProps) {
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   return (
     <button
       type="button"
       {...props}
       className={cx(
-        'ui-label press-feedback inline-flex items-center justify-center gap-2 rounded border whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50',
+        'ui-label press-feedback inline-flex items-center justify-center rounded border whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50',
         size === 'sm' ? 'h-8 px-3' : 'h-10 px-5',
         variant === 'primary' &&
           'border-signal bg-signal hover:border-ink hover:bg-ink hover:text-signal-tint text-white',
@@ -59,7 +65,11 @@ export function Button({ variant = 'secondary', size = 'md', className, ...props
         variant === 'ghost' && 'text-ink hover:bg-well border-transparent',
         className,
       )}
-    />
+    >
+      <span data-press-content className="inline-flex items-center gap-2">
+        {children}
+      </span>
+    </button>
   );
 }
 
