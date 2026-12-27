@@ -17,7 +17,7 @@ export function formatCommandOutcome(
 ): string {
   const label = COMMAND_LABELS[command.type];
   if (result.queued) {
-    return `${label} queued. The display picks it up with its next heartbeat (within about 30 seconds).`;
+    return `${label} queued for the display's next heartbeat. Queued commands expire after 5 minutes.`;
   }
   if (result.delivered > 0) {
     return `${label} sent to ${result.delivered} connection${result.delivered === 1 ? '' : 's'}.`;
@@ -25,6 +25,32 @@ export function formatCommandOutcome(
   return command.type === 'navigate'
     ? "Show once not delivered: the display isn't connected right now. The navigate request may still be saved as the desired screen."
     : `${label} not delivered: the display isn't connected right now.`;
+}
+
+/** Availability of live page commands (reload, refreshData, navigate), with a short visible reason. */
+export function pageCommandAvailability({
+  online,
+  connected,
+}: {
+  online: boolean;
+  connected: boolean;
+}): { available: boolean; reason: string | null } {
+  if (!online) {
+    return {
+      available: false,
+      reason:
+        'Device is offline. Live page commands (Reload, Refresh data, Show once) are unavailable.',
+    };
+  }
+  // A render can catch a brief disconnect during a reload. The command response reports delivery.
+  if (!connected) {
+    return {
+      available: true,
+      reason:
+        'The display page was disconnected at the last refresh. Commands may not be delivered.',
+    };
+  }
+  return { available: true, reason: null };
 }
 
 /** User-facing error message for a failed command request. */

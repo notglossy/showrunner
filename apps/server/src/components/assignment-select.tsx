@@ -88,10 +88,10 @@ export function AssignmentSelect({
   }
 
   return (
-    <div className="flex w-full max-w-[230px] min-w-0 flex-col gap-1.5">
+    <div className="flex w-full max-w-none min-w-0 flex-col gap-1.5 lg:max-w-[230px]">
       <select
         aria-label={`Assignment for ${displayName}`}
-        className={`${inputClass} min-w-0`}
+        className={`${inputClass} max-w-full min-w-0`}
         value={value}
         disabled={disabled || pending}
         onChange={(e) => {

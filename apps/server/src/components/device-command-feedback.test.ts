@@ -2,13 +2,41 @@ import { describe, expect, it } from 'vitest';
 
 import { ApiClientError } from '@/lib/client/api';
 
-import { commandErrorMessage, formatCommandOutcome } from './device-command-feedback';
+import {
+  commandErrorMessage,
+  formatCommandOutcome,
+  pageCommandAvailability,
+} from './device-command-feedback';
+
+describe('pageCommandAvailability', () => {
+  it('allows live page commands without a warning when online and page-connected', () => {
+    expect(pageCommandAvailability({ online: true, connected: true })).toEqual({
+      available: true,
+      reason: null,
+    });
+  });
+
+  it('keeps commands available when a refresh sees an online display between page connections', () => {
+    const availability = pageCommandAvailability({ online: true, connected: false });
+    expect(availability.available).toBe(true);
+    expect(availability.reason).toMatch(/may not be delivered/i);
+  });
+
+  it('disables live page commands offline even if the page still appears connected', () => {
+    const offline = pageCommandAvailability({ online: false, connected: false });
+    expect(offline.available).toBe(false);
+    expect(offline.reason).toMatch(/offline/i);
+    expect(pageCommandAvailability({ online: false, connected: true })).toEqual(offline);
+  });
+});
 
 describe('formatCommandOutcome', () => {
-  it('labels queued commands without claiming delivery', () => {
-    expect(formatCommandOutcome({ type: 'openExitMenu' }, { delivered: 0, queued: true })).toBe(
-      'Open exit menu queued. The display picks it up with its next heartbeat (within about 30 seconds).',
+  it('labels queued commands for the next heartbeat with a 5-minute expiry and no 30s promise', () => {
+    const message = formatCommandOutcome({ type: 'openExitMenu' }, { delivered: 0, queued: true });
+    expect(message).toBe(
+      "Open exit menu queued for the display's next heartbeat. Queued commands expire after 5 minutes.",
     );
+    expect(message).not.toContain('30');
   });
 
   it('uses human-readable labels and singular/plural connection counts', () => {
