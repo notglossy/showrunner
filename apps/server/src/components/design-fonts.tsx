@@ -74,7 +74,7 @@ export function DesignFonts({ fonts }: { fonts: CustomFont[] }) {
           onChange={(e) => setFamily(e.target.value)}
         />
         <Button type="submit" variant="primary" disabled={pending || !family.trim()}>
-          {pending ? 'Downloading…' : 'Add'}
+          {pending ? 'Downloading…' : 'Add font'}
         </Button>
       </form>
       <ErrorText>{error}</ErrorText>

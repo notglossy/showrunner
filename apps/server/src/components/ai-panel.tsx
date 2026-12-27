@@ -154,7 +154,7 @@ export function AiPanel({
               ? ` · ${ev.usage.promptTokens.toLocaleString()} in / ${ev.usage.completionTokens.toLocaleString()} out tokens`
               : '';
             setStatus(
-              `Done in ${secs}s with ${ev.model}${ev.attempts > 1 ? ` (${ev.attempts} attempts)` : ''}${tokens}. Review the preview, then Save.`,
+              `Done in ${secs}s with ${ev.model}${ev.attempts > 1 ? ` (${ev.attempts} attempts)` : ''}${tokens}. Review the preview before saving.`,
             );
             onResult({ html: ev.html, instruction, model: ev.model, problems: ev.problems });
             setBasedOnCurrent(true);

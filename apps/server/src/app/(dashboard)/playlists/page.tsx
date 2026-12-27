@@ -23,7 +23,7 @@ export default async function PlaylistsPage() {
           href="/playlists/new"
           className="inline-flex h-10 shrink-0 items-center rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint"
         >
-          New playlist
+          Add playlist
         </Link>
       </PageHeader>
       {playlists.length === 0 ? (

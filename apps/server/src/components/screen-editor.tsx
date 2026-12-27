@@ -13,6 +13,7 @@ import { AiPanel, type AiResult } from './ai-panel';
 import { CodeEditor } from './code-editor';
 import { DraftLink, useDraftNavigationGuard } from './draft-navigation';
 import { SaveBar } from './save-bar';
+import { validateDataRefreshField } from './screen-editor-validation';
 import { type PreviewLog, ScreenPreview } from './screen-preview';
 import { Button, Card, ErrorText, Field, inputClass } from './ui';
 import {
@@ -88,6 +89,8 @@ export function ScreenEditor({
   const [justSaved, setJustSaved] = useState(false);
   const [previewLogs, setPreviewLogs] = useState<PreviewLog[]>([]);
   const [mobileView, setMobileView] = useState<'code' | 'preview'>('code');
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const dataRefreshRef = useRef<HTMLInputElement>(null);
   /** html before each AI change, newest last, for undo. */
   const [aiHistory, setAiHistory] = useState<string[]>([]);
   /** Most recent instruction that produced the current draft, saved as generationPrompt. */
@@ -144,6 +147,9 @@ export function ScreenEditor({
   }
 
   async function save() {
+    const dataRefreshInput = dataRefreshRef.current!;
+    if (!validateDataRefreshField(detailsRef.current, dataRefreshInput)) return;
+
     const targetId = recordId;
     setPending(true);
     setError(null);
@@ -259,31 +265,6 @@ export function ScreenEditor({
             disabled={readOnly}
           />
         </Field>
-        <Field label="Description" className="min-w-0 flex-1 basis-64">
-          <input
-            className={inputClass}
-            value={draft.description}
-            onChange={(e) => {
-              setDraft({ ...draft, description: e.target.value });
-              setJustSaved(false);
-            }}
-            disabled={readOnly}
-          />
-        </Field>
-        <Field label="Data refresh (s)" className="w-32">
-          <input
-            className={inputClass}
-            type="number"
-            min={5}
-            max={3600}
-            value={draft.dataRefreshSeconds}
-            onChange={(e) => {
-              setDraft({ ...draft, dataRefreshSeconds: Number(e.target.value) });
-              setJustSaved(false);
-            }}
-            disabled={readOnly}
-          />
-        </Field>
         {(readOnly || recordId) && (
           <div className="flex flex-wrap items-center gap-2 pb-0.5">
             {readOnly ? (
@@ -298,6 +279,49 @@ export function ScreenEditor({
           </div>
         )}
       </div>
+      <details ref={detailsRef} className="group rounded border border-divider bg-ground">
+        <summary className="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle group-open:rotate-90"
+            />
+            Screen details
+          </span>
+          <span className="hidden ui-caption text-subtle sm:inline">
+            Description and refresh interval
+          </span>
+        </summary>
+        <div className="flex flex-wrap items-end gap-3 border-t border-divider p-4 sm:p-5">
+          <Field label="Description" className="min-w-0 flex-1 basis-64">
+            <input
+              className={inputClass}
+              value={draft.description}
+              onChange={(e) => {
+                setDraft({ ...draft, description: e.target.value });
+                setJustSaved(false);
+              }}
+              disabled={readOnly}
+            />
+          </Field>
+          <Field label="Data refresh (s)" className="w-32">
+            <input
+              ref={dataRefreshRef}
+              className={inputClass}
+              type="number"
+              min={5}
+              max={3600}
+              required
+              value={draft.dataRefreshSeconds}
+              onChange={(e) => {
+                setDraft({ ...draft, dataRefreshSeconds: Number(e.target.value) });
+                setJustSaved(false);
+              }}
+              disabled={readOnly}
+            />
+          </Field>
+        </div>
+      </details>
       {readOnly && (
         <>
           <p className="text-sm text-subtle">
@@ -432,7 +456,7 @@ export function ScreenEditor({
             onClick={() => void save()}
             disabled={pending || !dirty || !draft.name.trim() || !draft.html.trim()}
           >
-            {recordId ? 'Save' : 'Create screen'}
+            {recordId ? 'Save changes' : 'Create screen'}
           </Button>
         </SaveBar>
       )}
