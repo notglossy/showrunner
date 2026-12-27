@@ -49,8 +49,9 @@ export default async function DeviceLivePage({ params }: PageProps<'/devices/[id
       </PageHeader>
       <p className="mb-1 text-sm font-medium text-ink">{previewLabel}</p>
       <p className="mb-4 text-sm text-subtle">
-        Sandboxed preview rendered with this display&apos;s data and refreshed within about 10
-        seconds. It is not a physical mirror of the screen on the device.
+        Sandboxed preview of the screen requested by the server, rendered with this display&apos;s
+        data and refreshed within about 10 seconds. It does not confirm what the device is showing
+        and is not a live view of its screen.
       </p>
       <ScreenPreview
         html={body}
