@@ -265,8 +265,9 @@ Reload.
 
 From the dashboard (device page → Commands): **Open exit menu** (no PIN), **Open Android settings**, **Leave strict
 mode**. These wait for the next heartbeat (normally within 30 seconds) and expire after 5 minutes.
-Screens (JavaScript) can't trigger them. **Reload page**, **Refresh data** and **Show once** require
-an online display with a connected page. You can still change the assignment while offline.
+Screens (JavaScript) can't trigger them. **Reload page**, **Refresh data** and **Show once** are
+available while the display is online. If its page is disconnected when you send a command, the
+dashboard reports that it wasn't delivered. You can still change the assignment while offline.
 
 ## 5. Troubleshooting
 

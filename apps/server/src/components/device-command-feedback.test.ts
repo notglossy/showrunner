@@ -9,24 +9,24 @@ import {
 } from './device-command-feedback';
 
 describe('pageCommandAvailability', () => {
-  it('allows live page commands only when both online and page-connected', () => {
+  it('allows live page commands without a warning when online and page-connected', () => {
     expect(pageCommandAvailability({ online: true, connected: true })).toEqual({
       available: true,
       reason: null,
     });
   });
 
-  it('distinguishes offline from a missing page connection', () => {
-    const offline = pageCommandAvailability({ online: false, connected: false });
-    const pageDisconnected = pageCommandAvailability({ online: true, connected: false });
-    const offlineWhilePageFlagged = pageCommandAvailability({ online: false, connected: true });
+  it('keeps commands available when a refresh sees an online display between page connections', () => {
+    const availability = pageCommandAvailability({ online: true, connected: false });
+    expect(availability.available).toBe(true);
+    expect(availability.reason).toMatch(/may not be delivered/i);
+  });
 
+  it('disables live page commands offline even if the page still appears connected', () => {
+    const offline = pageCommandAvailability({ online: false, connected: false });
     expect(offline.available).toBe(false);
     expect(offline.reason).toMatch(/offline/i);
-    expect(offlineWhilePageFlagged).toEqual(offline);
-    expect(pageDisconnected.available).toBe(false);
-    expect(pageDisconnected.reason).toMatch(/page isn't connected/i);
-    expect(pageDisconnected.reason).not.toMatch(/device is offline/i);
+    expect(pageCommandAvailability({ online: false, connected: true })).toEqual(offline);
   });
 });
 

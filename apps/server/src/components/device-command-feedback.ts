@@ -42,11 +42,12 @@ export function pageCommandAvailability({
         'Device is offline. Live page commands (Reload, Refresh data, Show once) are unavailable.',
     };
   }
+  // A render can catch a brief disconnect during a reload. The command response reports delivery.
   if (!connected) {
     return {
-      available: false,
+      available: true,
       reason:
-        "Device is online, but its page isn't connected. Live page commands are unavailable until the page reconnects.",
+        'The display page was disconnected at the last refresh. Commands may not be delivered.',
     };
   }
   return { available: true, reason: null };
