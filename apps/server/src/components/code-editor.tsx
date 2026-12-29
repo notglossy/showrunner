@@ -59,8 +59,23 @@ export function CodeEditor({
         ],
       }),
     });
+    // Listen above contentDOM so CodeMirror can dismiss completions and clear selections
+    // first. Numeric mode ends on the next non-Tab key, without the usual two-second limit.
+    function allowTabExit(event: KeyboardEvent) {
+      if (event.key === 'Escape' && event.target === editor.contentDOM) {
+        editor.setTabFocusMode(Infinity);
+      }
+    }
+    function expireTabExit() {
+      // Expire only temporary focus mode, preserving the user's persistent toggle.
+      editor.setTabFocusMode(0);
+    }
+    editor.dom.addEventListener('keydown', allowTabExit);
+    editor.contentDOM.addEventListener('blur', expireTabExit);
     view.current = editor;
     return () => {
+      editor.dom.removeEventListener('keydown', allowTabExit);
+      editor.contentDOM.removeEventListener('blur', expireTabExit);
       editor.destroy();
       view.current = null;
     };
