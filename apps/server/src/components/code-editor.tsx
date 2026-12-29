@@ -61,9 +61,9 @@ export function CodeEditor({
     });
     // Only extend CodeMirror's two-second window when Escape wasn't used by the editor.
     function allowTabExit(event: KeyboardEvent) {
-      if (event.key === 'Escape' && event.target === editor.contentDOM) {
-        editor.setTabFocusMode(Infinity);
-      }
+      if (event.key !== 'Escape' || event.target !== editor.contentDOM || event.defaultPrevented)
+        return;
+      editor.setTabFocusMode(Infinity);
     }
     function expireTabExit() {
       // Expire only temporary focus mode, preserving the user's persistent toggle.
