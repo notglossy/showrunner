@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api, ApiClientError } from '@/lib/client/api';
+import { bytes } from '@/lib/client/format';
 import type { Screen } from '@/lib/db/schema';
 import type { KioskDataPayload } from '@/lib/providers/payload';
 import { buildDuplicateScreenInput } from '@/lib/screens/duplicate';
@@ -105,6 +106,11 @@ export function ScreenEditor({
   });
   const { recordId } = routing;
   const readOnly = isReadOnlyScreen(saved);
+  // Measure the saved HTML only for a persisted screen when its saved HTML changes, not per keystroke.
+  const savedHtmlBytes = useMemo(
+    () => (recordId ? new TextEncoder().encode(saved.html).byteLength : null),
+    [recordId, saved.html],
+  );
   const dirty =
     draft.name !== saved.name ||
     draft.description !== saved.description ||
@@ -387,6 +393,12 @@ export function ScreenEditor({
               />
             </Field>
           </div>
+          {savedHtmlBytes !== null && (
+            <p className="mt-3 text-sm text-subtle">
+              Saved HTML size (UTF-8):{' '}
+              <span className="font-mono text-ink">{bytes(savedHtmlBytes)}</span>
+            </p>
+          )}
           {usageCard && <div className="mt-4 xl:hidden">{usageCard}</div>}
         </div>
       </details>
