@@ -160,13 +160,14 @@ export function SettingsForm({
   // Rendered outside Field so the button never sits inside Field's wrapping <label>.
   const defaultHint = (key: keyof KioskSettings, label: string) => {
     const status = getSettingsOverrideStatus(key, savedOverrides, draft.resetKeys);
-    if (status === 'default') return null;
-
     const defaultValue = String(defaults[key] ?? 'unset');
+    if (status === 'default') {
+      return <span className="text-xs text-subtle">Default: {defaultValue}</span>;
+    }
     if (status === 'staged-reset') {
       return (
         <span className="text-xs font-medium text-ink">
-          Will reset to default ({defaultValue}) on save
+          Unsaved reset: will use default ({defaultValue}) on save
         </span>
       );
     }
@@ -190,18 +191,25 @@ export function SettingsForm({
         <Card title="Weather location" className="min-w-0">
           <div className="flex flex-col gap-4">
             <p className="text-sm text-subtle">
-              Search for a place or enter coordinates. Fields use the server defaults unless you
-              save an override.
+              Fields inherit the server defaults until you save an override.
             </p>
             <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap gap-2">
+              <label htmlFor="place-search" className="ui-label text-ink">
+                Place search
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
-                  className={`${inputBase} min-w-0 flex-1 basis-40`}
-                  placeholder="Search for a place, e.g. Pasadena"
+                  id="place-search"
+                  className={`${inputBase} w-full min-w-0 sm:flex-1`}
+                  placeholder="Search for a place"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <Button onClick={(e) => void search(e)} disabled={query.trim().length < 2}>
+                <Button
+                  className="self-start sm:self-auto"
+                  onClick={(e) => void search(e)}
+                  disabled={query.trim().length < 2}
+                >
                   Search
                 </Button>
               </div>
@@ -280,10 +288,6 @@ export function SettingsForm({
         </Card>
 
         <Card title="Units and time" className="min-w-0">
-          <p className="mb-4 text-sm text-subtle">
-            Choose how weather and local time appear. Fields use the server defaults unless you save
-            an override.
-          </p>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
               <Field label="Units">

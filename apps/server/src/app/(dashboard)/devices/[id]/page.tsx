@@ -69,9 +69,6 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
         <div className="flex min-w-0 flex-col gap-6 xl:col-span-1">
           <Card title="Status">
             <dl className="divide-y divide-divider">
-              <Row label="State">
-                <DeviceStatus device={device} />
-              </Row>
               <Row label="Last heartbeat">
                 <TimeAgo iso={device.lastSeenAt} />
               </Row>

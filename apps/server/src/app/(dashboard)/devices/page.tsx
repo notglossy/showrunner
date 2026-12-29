@@ -14,7 +14,7 @@ import {
   UnclaimedDisclosure,
 } from '@/components/registration-window';
 import { TimeAgo } from '@/components/time-ago';
-import { Badge, Card, Empty, PageHeader } from '@/components/ui';
+import { Badge, Card, PageHeader } from '@/components/ui';
 import { requireAdminPage } from '@/lib/auth/session';
 import { registrationStatus } from '@/lib/devices/registration';
 import { listDevices, toDeviceView } from '@/lib/devices/service';
@@ -42,15 +42,21 @@ export default async function DevicesPage() {
   return (
     <RegistrationProvider status={status}>
       <AutoRefresh seconds={10} />
-      <PageHeader title="Devices">
-        <RegistrationTrigger />
-      </PageHeader>
+      <PageHeader title="Devices">{claimed.length > 0 && <RegistrationTrigger />}</PageHeader>
 
       <RegistrationWindow />
 
       <Card title="Displays" className="mb-4">
         {claimed.length === 0 ? (
-          <Empty>No claimed displays yet. Install the app on a device and claim it here.</Empty>
+          <div className="py-4 text-center">
+            <h3 className="text-base font-medium text-ink">No claimed displays yet</h3>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-subtle">
+              Install the app, then use the code on your display to claim it here.
+            </p>
+            <div className="mt-4 flex justify-center">
+              <RegistrationTrigger />
+            </div>
+          </div>
         ) : (
           <div className="xl:overflow-x-auto">
             <table className="block w-full min-w-0 text-sm xl:table">

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { RecordLink } from '@/components/record-link';
-import { Empty, PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
 import { requireAdminPage } from '@/lib/auth/session';
 import { duration } from '@/lib/client/format';
 import { listDevices } from '@/lib/devices/service';
@@ -22,23 +22,34 @@ export default async function PlaylistsPage({ searchParams }: PageProps<'/playli
     ...p,
     deviceCount: devices.filter((d) => d.playlistId === p.id).length,
   }));
+  const addPlaylistLink = (
+    <Link
+      href={`/playlists/new${query}`}
+      className="inline-flex h-10 shrink-0 items-center rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint"
+    >
+      Add playlist
+    </Link>
+  );
   return (
     <>
       <PageHeader title={requestedAddScreen ? 'Choose a playlist' : 'Playlists'}>
-        <Link
-          href={`/playlists/new${query}`}
-          className="inline-flex h-10 shrink-0 items-center rounded bg-signal px-5 ui-label text-white hover:bg-ink hover:text-signal-tint"
-        >
-          Add playlist
-        </Link>
+        {playlists.length > 0 && addPlaylistLink}
       </PageHeader>
-      {requestedAddScreen && (
+      {requestedAddScreen && playlists.length > 0 && (
         <p className="mb-6 text-sm [overflow-wrap:anywhere] break-words text-subtle">
           Select a playlist below to add {requestedAddScreen.name} to it, or create a new playlist.
         </p>
       )}
       {playlists.length === 0 ? (
-        <Empty>No playlists yet. A playlist rotates a device through several screens.</Empty>
+        <div className="min-w-0 rounded border border-divider bg-ground px-5 py-6 text-center">
+          <h2 className="text-base font-medium text-ink">No playlists yet</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm [overflow-wrap:anywhere] break-words text-subtle">
+            {requestedAddScreen
+              ? `Create a playlist first so you can add ${requestedAddScreen.name} to it.`
+              : 'A playlist rotates a display through several screens on a loop.'}
+          </p>
+          <div className="mt-4 flex justify-center">{addPlaylistLink}</div>
+        </div>
       ) : (
         <table className="block w-full min-w-0 text-sm sm:table">
           <thead className="hidden sm:table-header-group">
