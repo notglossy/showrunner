@@ -29,6 +29,7 @@ export function ScreenPreview({
   designCss,
   onLogs,
   live,
+  compact = false,
 }: {
   html: string;
   title: string;
@@ -41,9 +42,12 @@ export function ScreenPreview({
    * at page load, and fresh payloads are fetched from `dataUrl`.
    */
   live?: { dataUrl: string; refreshSeconds: number };
+  /** Sample-only preview without the data/reload toolbar; skips mounting while hidden (width 0). */
+  compact?: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(0);
   const [scale, setScale] = useState(0.5);
   const [srcDoc, setSrcDoc] = useState('');
   const [source, setSource] = useState<'sample' | 'live'>(live ? 'live' : 'sample');
@@ -62,7 +66,10 @@ export function ScreenPreview({
   useEffect(() => {
     if (!box.current) return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setScale(entry.contentRect.width / CANVAS_W);
+      if (entry) {
+        setBoxWidth(entry.contentRect.width);
+        setScale(entry.contentRect.width / CANVAS_W);
+      }
     });
     observer.observe(box.current);
     return () => observer.disconnect();
@@ -144,41 +151,47 @@ export function ScreenPreview({
   }, [source, dataUrl, refreshMs]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
-        {!live && (
-          <>
-            <span>Data:</span>
-            <SegmentedControl label="Preview data">
-              <Segment selected={source === 'sample'} onClick={() => setSource('sample')}>
-                Sample
-              </Segment>
-              <Segment selected={source === 'live'} onClick={() => setSource('live')}>
-                Live
-              </Segment>
-            </SegmentedControl>
-          </>
-        )}
-        <Button size="sm" variant="ghost" onClick={() => setRenderKey((k) => k + 1)}>
-          ↻ Reload
-        </Button>
-        <span className="ml-auto">1280×800 at {Math.round(scale * 100)}%</span>
-      </div>
-      {liveError && <p className="text-xs text-danger">Live data failed: {liveError}</p>}
+    <div className="flex min-w-0 flex-col gap-2">
+      {!compact && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
+          {!live && (
+            <>
+              <span>Data:</span>
+              <SegmentedControl label="Preview data">
+                <Segment selected={source === 'sample'} onClick={() => setSource('sample')}>
+                  Sample
+                </Segment>
+                <Segment selected={source === 'live'} onClick={() => setSource('live')}>
+                  Live
+                </Segment>
+              </SegmentedControl>
+            </>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setRenderKey((k) => k + 1)}>
+            ↻ Reload
+          </Button>
+          <span className="ml-auto">1280×800 at {Math.round(scale * 100)}%</span>
+        </div>
+      )}
+      {!compact && liveError && (
+        <p className="text-xs text-danger">Live data failed: {liveError}</p>
+      )}
       <div
         ref={box}
         className="relative w-full overflow-hidden rounded border border-ink bg-black"
         style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
       >
-        <iframe
-          ref={frame}
-          title="Screen preview"
-          sandbox="allow-scripts"
-          srcDoc={srcDoc}
-          onLoad={pushData}
-          className="absolute top-0 left-0 origin-top-left border-0"
-          style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})` }}
-        />
+        {(!compact || boxWidth > 0) && (
+          <iframe
+            ref={frame}
+            title="Screen preview"
+            sandbox="allow-scripts"
+            srcDoc={srcDoc}
+            onLoad={pushData}
+            className="absolute top-0 left-0 origin-top-left border-0"
+            style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})` }}
+          />
+        )}
       </div>
     </div>
   );

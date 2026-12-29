@@ -11,7 +11,8 @@ import { deviceUrls, renderKioskDocument } from '@/lib/render/document';
 // Unmocked on purpose: exercises the real theme.ts <-> css.ts import cycle and the document shell.
 import { designCss } from './css';
 import { addGoogleFont, deleteCustomFont, listCustomFonts } from './fonts';
-import { resetTheme, themeCss, updateTheme } from './theme';
+import { resetTheme, updateTheme } from './theme';
+import { themeCss } from './theme-css';
 import { DEFAULT_THEME } from './tokens';
 
 const boot = {
