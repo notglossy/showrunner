@@ -59,8 +59,7 @@ export function CodeEditor({
         ],
       }),
     });
-    // Listen above contentDOM so CodeMirror can dismiss completions and clear selections
-    // first. Numeric mode ends on the next non-Tab key, without the usual two-second limit.
+    // Only extend CodeMirror's two-second window when Escape wasn't used by the editor.
     function allowTabExit(event: KeyboardEvent) {
       if (event.key === 'Escape' && event.target === editor.contentDOM) {
         editor.setTabFocusMode(Infinity);
@@ -71,10 +70,12 @@ export function CodeEditor({
       editor.setTabFocusMode(0);
     }
     editor.dom.addEventListener('keydown', allowTabExit);
+    editor.dom.addEventListener('pointerdown', expireTabExit, true);
     editor.contentDOM.addEventListener('blur', expireTabExit);
     view.current = editor;
     return () => {
       editor.dom.removeEventListener('keydown', allowTabExit);
+      editor.dom.removeEventListener('pointerdown', expireTabExit, true);
       editor.contentDOM.removeEventListener('blur', expireTabExit);
       editor.destroy();
       view.current = null;
@@ -93,7 +94,8 @@ export function CodeEditor({
       <div ref={host} className="overflow-hidden rounded border border-ink bg-white" />
       {!readOnly && (
         <p id={hintId} className="mt-1 text-xs text-subtle">
-          Tab indents code; press Escape then Tab to leave the editor.
+          Tab indents code. To leave, press Escape then Tab. If Escape closes suggestions or clears
+          a selection, press Escape again before Tab.
         </p>
       )}
     </>
