@@ -5,10 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { BrowserKioskData } from '@/lib/providers/sample';
 import { renderScreenThumbnailDocument } from '@/lib/render/thumbnail';
 
+import { thumbnailScale } from './screen-library';
+
 /**
- * Draws a script-free 1280×800 HTML document at the library's two thumbnail sizes.
- * Computed only once scrolled into view (never during SSR) so the inert <template> parser
- * touches only browser DOM and server and client initial markup always match.
+ * Draws a script-free 1280×800 HTML document scaled to its container's actual width
+ * (16:10 in both list and grid layouts). Computed only once scrolled into view (never
+ * during SSR) so the inert <template> parser touches only browser DOM and server and
+ * client initial markup always match.
  */
 export function ScreenThumbnail({
   html,
@@ -20,6 +23,7 @@ export function ScreenThumbnail({
   designCss: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
   const [snapshot, setSnapshot] = useState<{
     html: string;
     sample: BrowserKioskData;
@@ -31,6 +35,16 @@ export function ScreenThumbnail({
     const element = containerRef.current;
     if (!element) return;
 
+    setWidth(element.clientWidth);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (entry) setWidth(entry.contentRect.width);
+          })
+        : null;
+    resizeObserver?.observe(element);
+
     const compute = () => {
       const srcDoc = renderScreenThumbnailDocument({ html, sample, designCss });
       setSnapshot({ html, sample, designCss, srcDoc });
@@ -38,7 +52,10 @@ export function ScreenThumbnail({
 
     if (typeof IntersectionObserver === 'undefined') {
       const timer = setTimeout(compute, 0);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        resizeObserver?.disconnect();
+      };
     }
 
     const observer = new IntersectionObserver((entries) => {
@@ -48,7 +65,10 @@ export function ScreenThumbnail({
       }
     });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      resizeObserver?.disconnect();
+    };
   }, [html, sample, designCss]);
 
   const srcDoc =
@@ -74,7 +94,8 @@ export function ScreenThumbnail({
           tabIndex={-1}
           referrerPolicy="no-referrer"
           srcDoc={srcDoc}
-          className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left scale-[0.05625] border-0 sm:scale-[0.06875]"
+          style={{ transform: `scale(${thumbnailScale(width)})` }}
+          className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left border-0"
         />
       ) : srcDoc === null ? (
         <div className="flex h-full w-full items-center justify-center text-signal">

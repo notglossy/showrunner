@@ -235,7 +235,7 @@ export function PlaylistEditor({
               {items.map((item, index) => (
                 <li
                   key={item.key}
-                  className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3 rounded border border-divider p-3 sm:grid-cols-[auto_minmax(0,1fr)_9rem] xl:grid-cols-[auto_minmax(0,1fr)_9rem_auto]"
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-2 gap-y-2 rounded border border-divider p-2 sm:grid-cols-[auto_minmax(0,1fr)_9rem] sm:gap-x-3 sm:gap-y-3 sm:p-3 xl:grid-cols-[auto_minmax(0,1fr)_9rem_auto]"
                 >
                   <span
                     className="flex h-10 w-6 items-center justify-end self-end text-sm text-subtle"
@@ -246,7 +246,7 @@ export function PlaylistEditor({
                   <Field label="Screen" className="min-w-0">
                     <select
                       ref={(node) => setActionRef(item.key, 'screen', node)}
-                      className={`${inputClass} min-w-0`}
+                      className={`${inputClass} min-w-0 max-sm:h-11`}
                       value={item.screenId}
                       onChange={(e) => update(item.key, { screenId: e.target.value })}
                     >
@@ -257,56 +257,69 @@ export function PlaylistEditor({
                       ))}
                     </select>
                   </Field>
-                  <Field
-                    label="Duration (seconds)"
-                    className="col-start-2 min-w-0 sm:col-start-auto"
-                  >
-                    <input
-                      className={`${inputClass} min-w-0`}
-                      type="number"
-                      min={5}
-                      max={86400}
-                      value={Number.isFinite(item.dwellSeconds) ? item.dwellSeconds : ''}
-                      onChange={(e) => update(item.key, { dwellSeconds: e.target.valueAsNumber })}
-                    />
-                  </Field>
-                  <div className="col-span-2 flex items-center justify-between gap-6 border-t border-divider pt-3 sm:col-span-3 xl:col-span-1 xl:border-t-0 xl:pt-0">
-                    <fieldset className="flex items-center gap-1">
-                      <legend className="sr-only">Reorder screen {index + 1}</legend>
-                      <Button
-                        ref={(node) => setActionRef(item.key, 'up', node)}
-                        size="sm"
-                        variant="ghost"
-                        className="min-h-11 min-w-11 px-0"
-                        onClick={(e) => move(item.key, index, -1, e.currentTarget)}
-                        disabled={index === 0}
-                        aria-label={`Move screen ${index + 1} up`}
-                      >
-                        <span aria-hidden="true">↑</span>
-                      </Button>
-                      <Button
-                        ref={(node) => setActionRef(item.key, 'down', node)}
-                        size="sm"
-                        variant="ghost"
-                        className="min-h-11 min-w-11 px-0"
-                        onClick={(e) => move(item.key, index, 1, e.currentTarget)}
-                        disabled={index === items.length - 1}
-                        aria-label={`Move screen ${index + 1} down`}
-                      >
-                        <span aria-hidden="true">↓</span>
-                      </Button>
-                    </fieldset>
-                    <div className="border-l border-divider pl-4">
-                      <Button
-                        ref={(node) => setActionRef(item.key, 'remove', node)}
-                        size="sm"
-                        variant="ghost"
-                        className="min-h-11 min-w-11"
-                        onClick={(e) => removeItem(item.key, index, e.currentTarget)}
-                        aria-label={`Remove screen ${index + 1}`}
-                      >
-                        Remove
-                      </Button>
+                  <div className="col-span-2 flex min-w-0 items-center gap-2 sm:contents">
+                    <label className="flex min-w-0 flex-1 flex-col gap-2">
+                      <span className="ui-label text-ink max-sm:sr-only">Duration (seconds)</span>
+                      <div className="relative min-w-0">
+                        <input
+                          className={`${inputClass} min-w-0 pr-7 max-sm:h-11 max-sm:[appearance:textfield] max-sm:px-1.5 max-sm:pr-5 max-sm:text-base sm:pr-3 max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none`}
+                          type="number"
+                          min={5}
+                          max={86400}
+                          value={Number.isFinite(item.dwellSeconds) ? item.dwellSeconds : ''}
+                          onChange={(e) =>
+                            update(item.key, { dwellSeconds: e.target.valueAsNumber })
+                          }
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center text-xs text-subtle sm:hidden"
+                        >
+                          s
+                        </span>
+                      </div>
+                    </label>
+                    <div className="flex shrink-0 items-center gap-1 sm:col-span-3 sm:justify-between sm:gap-6 sm:border-t sm:border-divider sm:pt-3 xl:col-span-1 xl:border-t-0 xl:pt-0">
+                      <fieldset className="flex items-center gap-0.5 sm:gap-1">
+                        <legend className="sr-only">Reorder screen {index + 1}</legend>
+                        <Button
+                          ref={(node) => setActionRef(item.key, 'up', node)}
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-11 min-w-11 px-0"
+                          onClick={(e) => move(item.key, index, -1, e.currentTarget)}
+                          disabled={index === 0}
+                          aria-label={`Move screen ${index + 1} up`}
+                        >
+                          <span aria-hidden="true">↑</span>
+                        </Button>
+                        <Button
+                          ref={(node) => setActionRef(item.key, 'down', node)}
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-11 min-w-11 px-0"
+                          onClick={(e) => move(item.key, index, 1, e.currentTarget)}
+                          disabled={index === items.length - 1}
+                          aria-label={`Move screen ${index + 1} down`}
+                        >
+                          <span aria-hidden="true">↓</span>
+                        </Button>
+                      </fieldset>
+                      <div className="pl-1 sm:border-l sm:border-divider sm:pl-4">
+                        <Button
+                          ref={(node) => setActionRef(item.key, 'remove', node)}
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-11 min-w-11"
+                          onClick={(e) => removeItem(item.key, index, e.currentTarget)}
+                          aria-label={`Remove screen ${index + 1}`}
+                        >
+                          <span aria-hidden="true" className="sm:hidden">
+                            ×
+                          </span>
+                          <span className="hidden sm:inline">Remove</span>
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </li>

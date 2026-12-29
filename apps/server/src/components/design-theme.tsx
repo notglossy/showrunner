@@ -18,6 +18,7 @@ import {
 
 import { useDraftNavigationGuard } from './draft-navigation';
 import { SaveBar } from './save-bar';
+import { ThemePreview, type ThemePreviewData } from './theme-preview';
 import { Button, Card, inputBase } from './ui';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -33,13 +34,14 @@ function ChangedMarker() {
   return <span className="ui-caption text-signal">Changed</span>;
 }
 
-export function DesignTheme({ state }: { state: ThemeState }) {
+export function DesignTheme({ state, preview }: { state: ThemeState; preview: ThemePreviewData }) {
   const router = useRouter();
   const [saved, setSaved] = useState<Theme>(state.effective);
   const [colors, setColors] = useState<Record<ThemeColorKey, string>>(state.effective.colors);
   const [fonts, setFonts] = useState<Record<ThemeFontKey, string>>(state.effective.fonts);
   // Last valid hex per color, so the swatch holds still while the text box is mid-edit.
   const [lastValid, setLastValid] = useState<Record<ThemeColorKey, string>>(state.effective.colors);
+  const [previewScreenId, setPreviewScreenId] = useState(() => preview.screens[0]?.id ?? '');
   // From props, not state: adding or deleting a font refreshes the page's server data.
   const fontList = state.availableFonts;
   const [pending, setPending] = useState(false);
@@ -136,55 +138,8 @@ export function DesignTheme({ state }: { state: ThemeState }) {
     }
   }
 
-  const c = colors;
-  const previewColor = (key: ThemeColorKey) => (HEX.test(c[key]) ? c[key] : saved.colors[key]);
   const warnings = contrastWarnings(colors);
-  const previewContent = (
-    <div
-      className="overflow-hidden rounded border"
-      style={{
-        background: previewColor('bg'),
-        borderColor: previewColor('border'),
-        color: previewColor('text'),
-        fontFamily: stack(fonts.body, 'system-ui, sans-serif'),
-      }}
-    >
-      <div className="flex flex-col items-center gap-4 px-4 py-8 text-center">
-        <div
-          className="text-sm tracking-tight uppercase"
-          style={{
-            color: previewColor('accentText'),
-            fontFamily: stack(fonts.mono, 'monospace'),
-          }}
-        >
-          SAT 11 OCT
-        </div>
-        <div className="flex items-start">
-          <div
-            className="text-6xl leading-none font-medium sm:text-7xl"
-            style={{
-              color: previewColor('text'),
-              fontFamily: stack(fonts.display, 'system-ui, sans-serif'),
-            }}
-          >
-            12:34
-          </div>
-          <span
-            className="mt-1 ml-2 font-mono text-lg"
-            style={{ color: previewColor('textFaint') }}
-          >
-            PM
-          </span>
-        </div>
-        <p className="text-base" style={{ color: previewColor('textMuted') }}>
-          Good afternoon
-        </p>
-      </div>
-      <div className="h-2" style={{ background: previewColor('surface') }}>
-        <div className="h-full w-1/2" style={{ background: previewColor('accent') }} />
-      </div>
-    </div>
-  );
+  const previewTheme: Theme = { colors: lastValid, fonts };
 
   return (
     <Card title="Theme">
@@ -206,131 +161,152 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {GROUPS.map((group) => (
-            <div key={group.id} className="flex flex-col gap-4">
-              <h3 className="ui-label text-ink">{group.title}</h3>
-              {THEME_COLORS.filter((t) => t.group === group.id).map((t) => {
-                const value = colors[t.key];
-                const ok = HEX.test(value);
-                const changed = ok && value.toLowerCase() !== t.default;
-                const fieldWarnings = warnings.filter((w) => w.foreground === t.key);
-                const describedBy =
-                  [
-                    !ok ? `hex-hint-${t.key}` : null,
-                    ...fieldWarnings.map((w) => `contrast-${w.foreground}-${w.background}`),
-                  ]
-                    .filter(Boolean)
-                    .join(' ') || undefined;
-                return (
-                  <div key={t.key} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm text-ink">{t.label}</span>
-                      {changed && <ChangedMarker />}
-                    </div>
-                    <span className="text-xs text-subtle">{t.use}</span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        aria-label={`${t.label} color`}
-                        className="h-10 w-12 shrink-0 field-chrome cursor-pointer bg-white p-1 max-lg:scroll-mt-16"
-                        value={(ok ? value : lastValid[t.key]).toLowerCase()}
-                        disabled={pending}
-                        onChange={(e) => {
-                          setColors((p) => ({ ...p, [t.key]: e.target.value }));
-                          setLastValid((p) => ({ ...p, [t.key]: e.target.value }));
-                          touch();
-                        }}
-                      />
-                      <input
-                        type="text"
-                        aria-label={`${t.label} hex`}
-                        aria-invalid={!ok}
-                        aria-describedby={describedBy}
-                        spellCheck={false}
-                        maxLength={7}
-                        className={`${inputBase} min-w-0 flex-1 font-mono max-lg:scroll-mt-16`}
-                        value={value}
-                        disabled={pending}
-                        onChange={(e) => {
-                          const next = e.target.value.trim();
-                          setColors((p) => ({ ...p, [t.key]: next }));
-                          if (HEX.test(next)) setLastValid((p) => ({ ...p, [t.key]: next }));
-                          touch();
-                        }}
-                      />
-                    </div>
-                    {!ok && (
-                      <span id={`hex-hint-${t.key}`} className="text-xs text-danger">
-                        Use #rrggbb
-                      </span>
-                    )}
-                    {fieldWarnings.map((w) => (
-                      <output
-                        key={`${w.foreground}-${w.background}`}
-                        id={`contrast-${w.foreground}-${w.background}`}
-                        className="block text-xs text-danger"
-                      >
-                        Contrast warning (advisory): {w.foregroundLabel} on {w.backgroundLabel} is{' '}
-                        {w.ratio.toFixed(2)}:1, below WCAG AA&apos;s {w.minimum}:1 for normal text.
-                        Saving is still allowed.
-                      </output>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <h3 className="ui-label text-ink">Fonts</h3>
-          <div className="grid gap-6 lg:grid-cols-3">
-            {THEME_FONTS.map((t) => {
-              const changed = fonts[t.key] !== t.default;
-              const options = fontList.includes(fonts[t.key])
-                ? fontList
-                : [fonts[t.key], ...fontList];
-              return (
-                <div key={t.key} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={`font-${t.key}`} className="text-sm text-ink">
-                      {t.label}
-                    </label>
-                    {changed && <ChangedMarker />}
-                  </div>
-                  <span className="text-xs text-subtle">{t.use}</span>
-                  <select
-                    id={`font-${t.key}`}
-                    className={`${inputBase} w-full max-lg:scroll-mt-16`}
-                    style={{ fontFamily: stack(fonts[t.key], t.generic) }}
-                    value={fonts[t.key]}
-                    disabled={pending}
-                    onChange={(e) => {
-                      setFonts((p) => ({ ...p, [t.key]: e.target.value }));
-                      touch();
-                    }}
-                  >
-                    {options.map((family) => (
-                      <option
-                        key={family}
-                        value={family}
-                        style={{ fontFamily: stack(family, t.generic) }}
-                      >
-                        {family}
-                      </option>
-                    ))}
-                  </select>
-                  <p
-                    className="text-lg text-ink"
-                    style={{ fontFamily: stack(fonts[t.key], t.generic) }}
-                  >
-                    Quick brown fox 0123456789
-                  </p>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
+          <div className="flex min-w-0 flex-col gap-6">
+            {warnings[0] && (
+              <p className="text-xs text-subtle">
+                WCAG AA recommends at least {warnings[0].minimum}:1 contrast for normal text. These
+                warnings are advisory — saving is still allowed.
+              </p>
+            )}
+            <div className="flex flex-col gap-5">
+              {GROUPS.map((group) => (
+                <div key={group.id} className="flex flex-col gap-3">
+                  <h3 className="ui-label text-ink">{group.title}</h3>
+                  {THEME_COLORS.filter((t) => t.group === group.id).map((t) => {
+                    const value = colors[t.key];
+                    const ok = HEX.test(value);
+                    const changed = ok && value.toLowerCase() !== t.default;
+                    const fieldWarnings = warnings.filter((w) => w.foreground === t.key);
+                    const describedBy =
+                      [
+                        !ok ? `hex-hint-${t.key}` : null,
+                        ...fieldWarnings.map((w) => `contrast-${w.foreground}-${w.background}`),
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || undefined;
+                    return (
+                      <div key={t.key} className="flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm text-ink">{t.label}</span>
+                          {changed && <ChangedMarker />}
+                        </div>
+                        <span className="text-xs text-subtle">{t.use}</span>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            aria-label={`${t.label} color`}
+                            className="h-10 w-12 shrink-0 field-chrome cursor-pointer bg-white p-1 max-lg:scroll-mt-16"
+                            value={(ok ? value : lastValid[t.key]).toLowerCase()}
+                            disabled={pending}
+                            onChange={(e) => {
+                              setColors((p) => ({ ...p, [t.key]: e.target.value }));
+                              setLastValid((p) => ({ ...p, [t.key]: e.target.value }));
+                              touch();
+                            }}
+                          />
+                          <input
+                            type="text"
+                            aria-label={`${t.label} hex`}
+                            aria-invalid={!ok}
+                            aria-describedby={describedBy}
+                            spellCheck={false}
+                            maxLength={7}
+                            className={`${inputBase} min-w-0 flex-1 font-mono max-lg:scroll-mt-16`}
+                            value={value}
+                            disabled={pending}
+                            onChange={(e) => {
+                              const next = e.target.value.trim();
+                              setColors((p) => ({ ...p, [t.key]: next }));
+                              if (HEX.test(next)) setLastValid((p) => ({ ...p, [t.key]: next }));
+                              touch();
+                            }}
+                          />
+                        </div>
+                        {!ok && (
+                          <span id={`hex-hint-${t.key}`} className="text-xs text-danger">
+                            Use #rrggbb
+                          </span>
+                        )}
+                        {fieldWarnings.map((w) => (
+                          <output
+                            key={`${w.foreground}-${w.background}`}
+                            id={`contrast-${w.foreground}-${w.background}`}
+                            className="block text-xs text-danger"
+                          >
+                            {w.ratio.toFixed(2)}:1 on {w.backgroundLabel}
+                          </output>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <h3 className="ui-label text-ink">Fonts</h3>
+              <div className="flex flex-col gap-4">
+                {THEME_FONTS.map((t) => {
+                  const changed = fonts[t.key] !== t.default;
+                  const options = fontList.includes(fonts[t.key])
+                    ? fontList
+                    : [fonts[t.key], ...fontList];
+                  return (
+                    <div key={t.key} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor={`font-${t.key}`} className="text-sm text-ink">
+                          {t.label}
+                        </label>
+                        {changed && <ChangedMarker />}
+                      </div>
+                      <span className="text-xs text-subtle">{t.use}</span>
+                      <select
+                        id={`font-${t.key}`}
+                        className={`${inputBase} w-full max-lg:scroll-mt-16`}
+                        style={{ fontFamily: stack(fonts[t.key], t.generic) }}
+                        value={fonts[t.key]}
+                        disabled={pending}
+                        onChange={(e) => {
+                          setFonts((p) => ({ ...p, [t.key]: e.target.value }));
+                          touch();
+                        }}
+                      >
+                        {options.map((family) => (
+                          <option
+                            key={family}
+                            value={family}
+                            style={{ fontFamily: stack(family, t.generic) }}
+                          >
+                            {family}
+                          </option>
+                        ))}
+                      </select>
+                      <p
+                        className="text-lg text-ink"
+                        style={{ fontFamily: stack(fonts[t.key], t.generic) }}
+                      >
+                        Quick brown fox 0123456789
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
+
+          <section
+            aria-label="Theme preview"
+            className="hidden min-w-0 flex-col gap-2 self-start lg:sticky lg:top-4 lg:flex"
+          >
+            <h3 className="ui-label text-ink">Preview</h3>
+            <ThemePreview
+              data={preview}
+              theme={previewTheme}
+              screenId={previewScreenId}
+              onScreenChange={setPreviewScreenId}
+            />
+          </section>
         </div>
 
         <details className="rounded border border-divider p-4 disclosure-feedback">
@@ -385,14 +361,16 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                 Back to controls
               </Button>
             </div>
-            {previewContent}
+            {previewOpen && (
+              <ThemePreview
+                data={preview}
+                theme={previewTheme}
+                screenId={previewScreenId}
+                onScreenChange={setPreviewScreenId}
+              />
+            )}
           </div>
         </dialog>
-
-        <section aria-label="Theme preview" className="hidden flex-col gap-2 lg:flex">
-          <h3 className="ui-label text-ink">Preview</h3>
-          {previewContent}
-        </section>
 
         <div className="flex flex-wrap items-center gap-3">
           <Button

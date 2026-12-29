@@ -12,7 +12,8 @@ vi.mock('./fonts', () => ({ availableFontFamilies: () => [...fonts.list] }));
 import { eq } from 'drizzle-orm';
 
 import { reloadAllDevices } from './css';
-import { getTheme, resetTheme, themeCss, updateTheme } from './theme';
+import { getTheme, resetTheme, updateTheme } from './theme';
+import { themeCss } from './theme-css';
 import { DEFAULT_THEME } from './tokens';
 
 const storedRow = () => getDb().select().from(settings).where(eq(settings.key, 'theme')).get();

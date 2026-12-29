@@ -3,7 +3,8 @@ import { devices } from '@/lib/db/schema';
 import { publish } from '@/lib/events/bus';
 
 import { customFontFaceCss, listCustomFonts } from './fonts';
-import { getTheme, themeCss } from './theme';
+import { getTheme } from './theme';
+import { themeCss } from './theme-css';
 
 /** Downloaded-font @font-face rules plus the theme's custom properties, added to every kiosk document. */
 export function designCss(): string {
