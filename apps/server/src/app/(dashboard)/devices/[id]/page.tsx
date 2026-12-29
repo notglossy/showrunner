@@ -65,8 +65,8 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-1">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-1">
           <Card title="Status">
             <dl className="divide-y divide-divider">
               <Row label="State">
@@ -182,7 +182,7 @@ export default async function DevicePage({ params }: PageProps<'/devices/[id]'>)
           </details>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-2">
           {device.claimed ? (
             <>
               <Card title="Change assignment">

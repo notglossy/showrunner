@@ -194,10 +194,10 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           automatically, and custom screens can use them too.
         </p>
 
-        <div className="sticky top-2 z-20 flex lg:hidden">
+        <div className="sticky top-0 z-20 -my-2 flex bg-ground py-2 lg:hidden">
           <Button
             variant="secondary"
-            className="w-full bg-ground shadow-sm"
+            className="w-full shadow-sm"
             aria-expanded={previewOpen}
             aria-controls="theme-preview-dialog"
             onClick={() => setPreviewOpen(true)}
@@ -206,7 +206,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
           </Button>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {GROUPS.map((group) => (
             <div key={group.id} className="flex flex-col gap-4">
               <h3 className="ui-label text-ink">{group.title}</h3>
