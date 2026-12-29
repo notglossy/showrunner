@@ -47,9 +47,9 @@ export default async function DevicesPage() {
         {claimed.length === 0 ? (
           <Empty>No claimed displays yet. Install the app on a device and claim it here.</Empty>
         ) : (
-          <div className="lg:overflow-x-auto">
-            <table className="block w-full min-w-0 text-sm lg:table">
-              <thead className="hidden border-b border-divider text-left ui-caption text-subtle lg:table-header-group">
+          <div className="xl:overflow-x-auto">
+            <table className="block w-full min-w-0 text-sm xl:table">
+              <thead className="hidden border-b border-divider text-left ui-caption text-subtle xl:table-header-group">
                 <tr>
                   <th className="pr-3 pb-2">Name</th>
                   <th className="pr-3 pb-2">Status</th>
@@ -61,13 +61,13 @@ export default async function DevicesPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="block divide-y divide-divider lg:table-row-group">
+              <tbody className="block divide-y divide-divider xl:table-row-group">
                 {claimed.map((d) => (
                   <tr
                     key={d.id}
-                    className="flex min-w-0 flex-col gap-1.5 py-3 lg:table-row lg:py-0"
+                    className="flex min-w-0 flex-col gap-1.5 py-3 xl:table-row xl:py-0"
                   >
-                    <td className="order-1 flex min-w-0 items-center justify-between gap-2 break-words lg:table-cell lg:py-2.5 lg:pr-3">
+                    <td className="order-1 flex min-w-0 items-center justify-between gap-2 break-words xl:table-cell xl:py-2.5 xl:pr-3">
                       <div className="min-w-0">
                         <Link
                           href={`/devices/${d.id}`}
@@ -75,11 +75,11 @@ export default async function DevicesPage() {
                         >
                           {d.name ?? d.id}
                         </Link>
-                        <div className="hidden min-w-0 text-xs [overflow-wrap:anywhere] text-subtle lg:block">
+                        <div className="hidden min-w-0 text-xs [overflow-wrap:anywhere] text-subtle xl:block">
                           {d.model}
                         </div>
                       </div>
-                      <div className="shrink-0 lg:hidden">
+                      <div className="shrink-0 xl:hidden">
                         <DeviceRowActions
                           deviceId={d.id}
                           name={d.name ?? d.id}
@@ -87,14 +87,14 @@ export default async function DevicesPage() {
                         />
                       </div>
                     </td>
-                    <td className="order-2 lg:py-2.5 lg:pr-3">
+                    <td className="order-2 xl:py-2.5 xl:pr-3">
                       <DeviceStatus device={d} />
                     </td>
-                    <td className="order-4 min-w-0 text-xs [overflow-wrap:anywhere] text-subtle lg:py-2.5 lg:pr-3 lg:text-sm">
+                    <td className="order-4 min-w-0 text-xs [overflow-wrap:anywhere] text-subtle xl:py-2.5 xl:pr-3 xl:text-sm">
                       <TimeAgo iso={d.lastSeenAt} />
-                      <span className="lg:hidden"> · {d.model}</span>
+                      <span className="xl:hidden"> · {d.model}</span>
                     </td>
-                    <td className="order-3 min-w-0 text-xs [overflow-wrap:anywhere] break-words lg:py-2.5 lg:pr-3">
+                    <td className="order-3 min-w-0 text-xs [overflow-wrap:anywhere] break-words xl:py-2.5 xl:pr-3">
                       <div>
                         <span className="text-subtle">Requested:</span>{' '}
                         <span className="text-ink">
@@ -108,8 +108,8 @@ export default async function DevicesPage() {
                         <span className="text-ink">{lastReportedScreenText(d, screenName)}</span>
                       </div>
                     </td>
-                    <td className="order-5 min-w-0 lg:w-64 lg:py-2.5 lg:pr-3">
-                      <span className="mb-1 block text-xs text-subtle lg:hidden">Assigned</span>
+                    <td className="order-5 min-w-0 xl:w-64 xl:py-2.5 xl:pr-3">
+                      <span className="mb-1 block text-xs text-subtle xl:hidden">Assigned</span>
                       <AssignmentSelect
                         deviceId={d.id}
                         displayName={d.name ?? d.id}
@@ -122,7 +122,7 @@ export default async function DevicesPage() {
                         playlists={playlists}
                       />
                     </td>
-                    <td className="hidden text-right lg:table-cell lg:py-2.5">
+                    <td className="hidden text-right xl:table-cell xl:py-2.5">
                       <DeleteDevice deviceId={d.id} name={d.name ?? d.id} icon />
                     </td>
                   </tr>
