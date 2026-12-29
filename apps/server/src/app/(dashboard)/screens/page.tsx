@@ -77,7 +77,9 @@ export default async function ScreensPage() {
                       <ScreenThumbnail html={s.html} sample={sample} designCss={css} />
                     </div>
                     <div className="min-w-0">
-                      <RecordLink href={`/screens/${s.id}`}>{s.name}</RecordLink>
+                      <RecordLink href={`/screens/${s.id}`} stretched>
+                        {s.name}
+                      </RecordLink>
                       {s.description && (
                         <p className="mt-0.5 text-xs break-words text-subtle">{s.description}</p>
                       )}

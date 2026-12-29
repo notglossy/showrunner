@@ -1,11 +1,21 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-export function RecordLink({ href, children }: { href: string; children: ReactNode }) {
+export function RecordLink({
+  href,
+  children,
+  stretched = false,
+}: {
+  href: string;
+  children: ReactNode;
+  stretched?: boolean;
+}) {
   return (
     <Link
       href={href}
-      className="group inline-flex max-w-full min-w-0 items-center font-medium text-ink"
+      className={`group inline-flex max-w-full min-w-0 items-center font-medium text-ink ${
+        stretched ? 'after:absolute after:inset-0' : ''
+      }`}
     >
       <span className="min-w-0 [overflow-wrap:anywhere] underline decoration-subtle decoration-from-font underline-offset-4 group-hover:decoration-ink group-focus-visible:decoration-ink">
         {children}
