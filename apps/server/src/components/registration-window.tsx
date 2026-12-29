@@ -30,6 +30,48 @@ export function registrationErrorMessage(err: unknown): string {
   return 'Could not update registration. Please try again.';
 }
 
+/** True only when an active window sees an unclaimed ID that was not present on the previous render. */
+export function shouldAutoExpandUnclaimed(
+  windowActive: boolean,
+  previousIds: readonly string[],
+  currentIds: readonly string[],
+): boolean {
+  if (!windowActive) return false;
+  const previous = new Set(previousIds);
+  return currentIds.some((id) => !previous.has(id));
+}
+
+/** Native disclosure that opens for new arrivals without stealing focus or overriding manual collapse. */
+export function UnclaimedDisclosure({
+  windowActive,
+  ids,
+  className,
+  children,
+}: {
+  windowActive: boolean;
+  ids: string[];
+  className?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const previousIdsRef = useRef(ids);
+
+  useEffect(() => {
+    if (shouldAutoExpandUnclaimed(windowActive, previousIdsRef.current, ids)) {
+      if (ref.current) ref.current.open = true;
+    }
+    previousIdsRef.current = ids;
+  }, [windowActive, ids]);
+
+  if (ids.length === 0) return null;
+
+  return (
+    <details ref={ref} className={className}>
+      {children}
+    </details>
+  );
+}
+
 interface RegistrationContextValue {
   status: RegistrationStatus;
   open: boolean;

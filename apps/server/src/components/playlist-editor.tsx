@@ -30,6 +30,7 @@ interface PlaylistSnapshot {
   items: { screenId: string; dwellSeconds: number }[];
 }
 
+const DEFAULT_DWELL_SECONDS = 30;
 let nextKey = 1;
 const toItems = (items: { screenId: string; dwellSeconds: number }[]): Item[] =>
   items.map((i) => ({ key: nextKey++, screenId: i.screenId, dwellSeconds: i.dwellSeconds }));
@@ -43,10 +44,12 @@ export function PlaylistEditor({
   playlist,
   screens,
   devices,
+  addScreenId = null,
 }: {
   playlist: Pick<PlaylistView, 'id' | 'name' | 'items'> | null;
   screens: Option[];
   devices: { id: string; name: string | null }[];
+  addScreenId?: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -69,6 +72,9 @@ export function PlaylistEditor({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [addedRequestedScreen, setAddedRequestedScreen] = useState(false);
+  const addScreenOption =
+    !addedRequestedScreen && addScreenId ? screens.find((s) => s.id === addScreenId) : undefined;
   const routing = useCreatedEditorRouting<PlaylistSnapshot>({
     initialId: playlist?.id ?? null,
     editBasePath: '/playlists',
@@ -129,6 +135,20 @@ export function PlaylistEditor({
         ? addScreenRef.current
         : (actionRefs.current.get(`${focusTarget.key}:${focusTarget.action}`) ?? null),
     );
+  };
+
+  const addRequestedScreen = () => {
+    if (!addScreenOption) return;
+    const screenId = addScreenOption.id;
+    setItems((list) => [
+      ...list,
+      { key: nextKey++, screenId, dwellSeconds: DEFAULT_DWELL_SECONDS },
+    ]);
+    setAddedRequestedScreen(true);
+    // Drop the one-shot param so a refresh or post-save refresh cannot offer the same add again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('addScreen');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   };
 
   async function save() {
@@ -198,6 +218,16 @@ export function PlaylistEditor({
         </div>
 
         <Card title={`Screens · ${items.length} · ${duration(total)} per loop`}>
+          {addScreenOption && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-divider p-3">
+              <p className="min-w-0 text-sm text-ink">
+                Add <span className="font-medium">{addScreenOption.name}</span> to this playlist?
+              </p>
+              <Button size="sm" onClick={addRequestedScreen}>
+                <span aria-hidden="true">+</span> Add to playlist
+              </Button>
+            </div>
+          )}
           {items.length === 0 ? (
             <Empty>No screens yet. Add one below.</Empty>
           ) : (
@@ -290,7 +320,11 @@ export function PlaylistEditor({
               onClick={() =>
                 setItems((list) => [
                   ...list,
-                  { key: nextKey++, screenId: screens[0]?.id ?? '', dwellSeconds: 30 },
+                  {
+                    key: nextKey++,
+                    screenId: screens[0]?.id ?? '',
+                    dwellSeconds: DEFAULT_DWELL_SECONDS,
+                  },
                 ])
               }
               disabled={screens.length === 0}
@@ -321,9 +355,12 @@ export function PlaylistEditor({
         <div className="flex flex-col gap-4">
           <Card title="Assigned to">
             {devices.length === 0 ? (
-              <p className="text-sm text-subtle">
-                No devices. Assign it from a device&apos;s page.
-              </p>
+              <DraftLink
+                className="text-sm font-medium text-ink underline underline-offset-2"
+                href="/devices"
+              >
+                Assign to display
+              </DraftLink>
             ) : (
               <ul className="flex flex-col gap-1 text-sm">
                 {devices.map((d) => (
