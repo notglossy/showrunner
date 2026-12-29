@@ -233,7 +233,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                       <input
                         type="color"
                         aria-label={`${t.label} color`}
-                        className="h-10 w-12 shrink-0 field-chrome cursor-pointer bg-white p-1"
+                        className="h-10 w-12 shrink-0 field-chrome cursor-pointer bg-white p-1 max-lg:scroll-mt-16"
                         value={(ok ? value : lastValid[t.key]).toLowerCase()}
                         disabled={pending}
                         onChange={(e) => {
@@ -249,7 +249,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                         aria-describedby={describedBy}
                         spellCheck={false}
                         maxLength={7}
-                        className={`${inputBase} min-w-0 flex-1 font-mono`}
+                        className={`${inputBase} min-w-0 flex-1 font-mono max-lg:scroll-mt-16`}
                         value={value}
                         disabled={pending}
                         onChange={(e) => {
@@ -302,7 +302,7 @@ export function DesignTheme({ state }: { state: ThemeState }) {
                   <span className="text-xs text-subtle">{t.use}</span>
                   <select
                     id={`font-${t.key}`}
-                    className={`${inputBase} w-full`}
+                    className={`${inputBase} w-full max-lg:scroll-mt-16`}
                     style={{ fontFamily: stack(fonts[t.key], t.generic) }}
                     value={fonts[t.key]}
                     disabled={pending}
