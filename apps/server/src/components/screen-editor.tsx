@@ -254,7 +254,23 @@ export function ScreenEditor({
   const usageCard = recordId ? (
     <Card title="Used by">
       {usage.devices.length === 0 && usage.playlists.length === 0 ? (
-        <p className="text-sm text-subtle">Not assigned to any device or playlist.</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-subtle">Not assigned to any device or playlist.</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <DraftLink
+              className="text-sm font-medium text-ink underline underline-offset-2"
+              href="/devices"
+            >
+              Assign to display
+            </DraftLink>
+            <DraftLink
+              className="text-sm font-medium text-ink underline underline-offset-2"
+              href={`/playlists?addScreen=${encodeURIComponent(recordId)}`}
+            >
+              Add to playlist
+            </DraftLink>
+          </div>
+        </div>
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
           {usage.devices.map((d) => (

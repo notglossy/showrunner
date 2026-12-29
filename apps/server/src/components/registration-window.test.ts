@@ -5,6 +5,7 @@ import { ApiClientError } from '@/lib/client/api';
 import {
   formatCountdown,
   registrationErrorMessage,
+  shouldAutoExpandUnclaimed,
   shouldRefreshExpiredWindow,
 } from './registration-window';
 
@@ -45,6 +46,25 @@ describe('shouldRefreshExpiredWindow', () => {
     expect(shouldRefreshExpiredWindow(extended, closesMs + 1000, closesAt)).toBe(false);
     expect(shouldRefreshExpiredWindow(extended, Date.parse(extended), closesAt)).toBe(true);
     expect(shouldRefreshExpiredWindow(null, closesMs + 1000, closesAt)).toBe(false);
+  });
+});
+
+describe('shouldAutoExpandUnclaimed', () => {
+  it('opens on first arrival from zero and on ID replacement during an active window', () => {
+    expect(shouldAutoExpandUnclaimed(true, [], ['device-a'])).toBe(true);
+    expect(shouldAutoExpandUnclaimed(true, ['device-a'], ['device-b'])).toBe(true);
+    expect(shouldAutoExpandUnclaimed(true, [], ['device-a', 'device-b'])).toBe(true);
+  });
+
+  it('does not reopen on unchanged IDs, removals only, or unrelated refreshes', () => {
+    expect(shouldAutoExpandUnclaimed(true, ['device-a'], ['device-a'])).toBe(false);
+    expect(shouldAutoExpandUnclaimed(true, ['device-a'], [])).toBe(false);
+  });
+
+  it('never auto-opens for stale initial registrations or inactive sessions', () => {
+    expect(shouldAutoExpandUnclaimed(true, ['stale'], ['stale'])).toBe(false);
+    expect(shouldAutoExpandUnclaimed(false, [], ['device-a'])).toBe(false);
+    expect(shouldAutoExpandUnclaimed(false, ['device-a'], ['device-b'])).toBe(false);
   });
 });
 

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { RecordLink } from '@/components/record-link';
 import { ScreenThumbnail } from '@/components/screen-thumbnail';
 import { TimeAgo } from '@/components/time-ago';
 import { Badge, Empty, PageHeader } from '@/components/ui';
@@ -76,12 +77,7 @@ export default async function ScreensPage() {
                       <ScreenThumbnail html={s.html} sample={sample} designCss={css} />
                     </div>
                     <div className="min-w-0">
-                      <Link
-                        href={`/screens/${s.id}`}
-                        className="inline-block max-w-full font-medium break-words text-ink underline-offset-2 after:absolute after:inset-0 hover:underline"
-                      >
-                        {s.name}
-                      </Link>
+                      <RecordLink href={`/screens/${s.id}`}>{s.name}</RecordLink>
                       {s.description && (
                         <p className="mt-0.5 text-xs break-words text-subtle">{s.description}</p>
                       )}

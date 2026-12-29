@@ -6,10 +6,12 @@ import { ClaimDevice } from '@/components/claim-device';
 import { DeleteDevice } from '@/components/device-actions';
 import { DeviceRowActions } from '@/components/device-row-actions';
 import { DeviceStatus, lastReportedScreenText } from '@/components/device-status';
+import { RecordLink } from '@/components/record-link';
 import {
   RegistrationProvider,
   RegistrationTrigger,
   RegistrationWindow,
+  UnclaimedDisclosure,
 } from '@/components/registration-window';
 import { TimeAgo } from '@/components/time-ago';
 import { Badge, Card, Empty, PageHeader } from '@/components/ui';
@@ -34,8 +36,11 @@ export default async function DevicesPage() {
   const unclaimed = devices.filter((d) => !d.claimed);
   const claimed = devices.filter((d) => d.claimed);
 
+  const status = registrationStatus();
+  const registrationOpen = status.mode === 'window' && status.open && status.closesAt !== null;
+
   return (
-    <RegistrationProvider status={registrationStatus()}>
+    <RegistrationProvider status={status}>
       <AutoRefresh seconds={10} />
       <PageHeader title="Devices">
         <RegistrationTrigger />
@@ -69,12 +74,7 @@ export default async function DevicesPage() {
                   >
                     <td className="order-1 flex min-w-0 items-center justify-between gap-2 break-words xl:table-cell xl:py-2.5 xl:pr-3">
                       <div className="min-w-0">
-                        <Link
-                          href={`/devices/${d.id}`}
-                          className="font-medium [overflow-wrap:anywhere] text-ink underline-offset-2 hover:underline"
-                        >
-                          {d.name ?? d.id}
-                        </Link>
+                        <RecordLink href={`/devices/${d.id}`}>{d.name ?? d.id}</RecordLink>
                         <div className="hidden min-w-0 text-xs [overflow-wrap:anywhere] text-subtle xl:block">
                           {d.model}
                         </div>
@@ -133,66 +133,68 @@ export default async function DevicesPage() {
         )}
       </Card>
 
-      {unclaimed.length > 0 && (
-        <details className="group mb-4 rounded border border-divider bg-ground disclosure-feedback">
-          <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
-            <span className="flex flex-wrap items-center gap-2 text-base font-medium text-ink">
-              <span
-                aria-hidden="true"
-                data-disclosure-indicator
-                className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle group-open:rotate-90"
-              />
-              Waiting to be claimed <Badge tone="amber">{unclaimed.length}</Badge>
-            </span>
-            <span className="ui-caption text-subtle">Pairing codes and claim</span>
-          </summary>
-          <div className="border-t border-divider p-4 sm:p-5">
-            <p className="mb-3 text-sm text-subtle">
-              These displays have registered. Check the pairing code shown on the screen matches
-              before claiming.
-            </p>
-            <ul className="divide-y divide-divider">
-              {unclaimed.map((d) => (
-                <li
-                  key={d.id}
-                  className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-4"
-                >
-                  <div className="flex min-w-0 items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/devices/${d.id}`}
-                        className="font-mono text-xl font-semibold tracking-widest break-all text-ink underline-offset-4 hover:underline sm:text-2xl"
-                      >
-                        {d.pairingCode}
-                      </Link>
-                      <div className="min-w-0 text-xs [overflow-wrap:anywhere] break-words text-subtle">
-                        {d.model} · registered <TimeAgo iso={d.registeredAt} />
-                      </div>
-                    </div>
-                    <div className="shrink-0 lg:hidden">
-                      <DeviceRowActions
-                        deviceId={d.id}
-                        name={`unclaimed display ${d.pairingCode ?? d.id}`}
-                        href={`/devices/${d.id}`}
-                      />
+      <UnclaimedDisclosure
+        windowActive={registrationOpen}
+        ids={unclaimed.map((d) => d.id)}
+        className="group mb-4 rounded border border-divider bg-ground disclosure-feedback"
+      >
+        <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span className="flex flex-wrap items-center gap-2 text-base font-medium text-ink">
+            <span
+              aria-hidden="true"
+              data-disclosure-indicator
+              className="inline-block size-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current text-subtle group-open:rotate-90"
+            />
+            Waiting to be claimed <Badge tone="amber">{unclaimed.length}</Badge>
+          </span>
+          <span className="ui-caption text-subtle">Pairing codes and claim</span>
+        </summary>
+        <div className="border-t border-divider p-4 sm:p-5">
+          <p className="mb-3 text-sm text-subtle">
+            These displays have registered. Check the pairing code shown on the screen matches
+            before claiming.
+          </p>
+          <ul className="divide-y divide-divider">
+            {unclaimed.map((d) => (
+              <li
+                key={d.id}
+                className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-4"
+              >
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/devices/${d.id}`}
+                      className="font-mono text-xl font-semibold tracking-widest break-all text-ink underline-offset-4 hover:underline sm:text-2xl"
+                    >
+                      {d.pairingCode}
+                    </Link>
+                    <div className="min-w-0 text-xs [overflow-wrap:anywhere] break-words text-subtle">
+                      {d.model} · registered <TimeAgo iso={d.registeredAt} />
                     </div>
                   </div>
-                  <div className="w-full min-w-0 lg:min-w-60 lg:flex-1">
-                    <ClaimDevice pairingCode={d.pairingCode ?? ''} />
-                  </div>
-                  <div className="hidden self-end lg:block">
-                    <DeleteDevice
+                  <div className="shrink-0 lg:hidden">
+                    <DeviceRowActions
                       deviceId={d.id}
                       name={`unclaimed display ${d.pairingCode ?? d.id}`}
-                      icon
+                      href={`/devices/${d.id}`}
                     />
                   </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </details>
-      )}
+                </div>
+                <div className="w-full min-w-0 lg:min-w-60 lg:flex-1">
+                  <ClaimDevice pairingCode={d.pairingCode ?? ''} />
+                </div>
+                <div className="hidden self-end lg:block">
+                  <DeleteDevice
+                    deviceId={d.id}
+                    name={`unclaimed display ${d.pairingCode ?? d.id}`}
+                    icon
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </UnclaimedDisclosure>
 
       <details className="group rounded border border-divider bg-ground disclosure-feedback">
         <summary className="flex min-w-0 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-medium text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
