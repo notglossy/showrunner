@@ -5,7 +5,7 @@ import { html } from '@codemirror/lang-html';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 /**
  * CodeMirror 6 HTML editor. `value` is controlled: external changes (e.g. AI output) replace the document.
@@ -24,6 +24,7 @@ export function CodeEditor({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const hintId = useId();
   const onChangeRef = useRef(onChange);
   const initial = useRef({ value, height, readOnly });
 
@@ -42,6 +43,10 @@ export function CodeEditor({
           keymap.of([indentWithTab]),
           html(),
           EditorView.lineWrapping,
+          EditorView.contentAttributes.of({
+            'aria-label': 'Screen HTML',
+            ...(!initial.current.readOnly && { 'aria-describedby': hintId }),
+          }),
           EditorState.readOnly.of(initial.current.readOnly),
           EditorView.editable.of(!initial.current.readOnly),
           EditorView.updateListener.of((update) => {
@@ -59,7 +64,7 @@ export function CodeEditor({
       editor.destroy();
       view.current = null;
     };
-  }, []);
+  }, [hintId]);
 
   useEffect(() => {
     const editor = view.current;
@@ -68,5 +73,14 @@ export function CodeEditor({
     }
   }, [value]);
 
-  return <div ref={host} className="overflow-hidden rounded border border-ink bg-white" />;
+  return (
+    <>
+      <div ref={host} className="overflow-hidden rounded border border-ink bg-white" />
+      {!readOnly && (
+        <p id={hintId} className="mt-1 text-xs text-subtle">
+          Tab indents code; press Escape then Tab to leave the editor.
+        </p>
+      )}
+    </>
+  );
 }

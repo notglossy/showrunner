@@ -251,6 +251,40 @@ export function ScreenEditor({
     }
   }
 
+  const usageCard = recordId ? (
+    <Card title="Used by">
+      {usage.devices.length === 0 && usage.playlists.length === 0 ? (
+        <p className="text-sm text-subtle">Not assigned to any device or playlist.</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm">
+          {usage.devices.map((d) => (
+            <li key={d.id}>
+              Device{' '}
+              <DraftLink className="underline underline-offset-2" href={`/devices/${d.id}`}>
+                {d.name ?? d.id}
+              </DraftLink>
+            </li>
+          ))}
+          {usage.playlists.map((p) => (
+            <li key={p.id}>
+              Playlist{' '}
+              <DraftLink className="underline underline-offset-2" href={`/playlists/${p.id}`}>
+                {p.name}
+              </DraftLink>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && (
+        <div className="mt-3 flex justify-end">
+          <Button variant="danger" size="sm" onClick={() => void remove()}>
+            Delete screen
+          </Button>
+        </div>
+      )}
+    </Card>
+  ) : null;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -293,38 +327,51 @@ export function ScreenEditor({
             />
             Screen details
           </span>
-          <span className="hidden ui-caption text-subtle sm:inline">
+          <span className="min-w-0 text-right ui-caption text-subtle sm:hidden">
+            {recordId ? (readOnly ? 'Usage' : 'Usage and delete') : null}
+          </span>
+          <span className="hidden ui-caption text-subtle sm:inline xl:hidden">
+            {recordId
+              ? readOnly
+                ? 'Description, refresh interval, and usage'
+                : 'Description, refresh interval, usage, and delete'
+              : 'Description and refresh interval'}
+          </span>
+          <span className="hidden ui-caption text-subtle xl:inline">
             Description and refresh interval
           </span>
         </summary>
-        <div className="flex flex-wrap items-end gap-3 border-t border-divider p-4 sm:p-5">
-          <Field label="Description" className="min-w-0 flex-1 basis-64">
-            <input
-              className={inputClass}
-              value={draft.description}
-              onChange={(e) => {
-                setDraft({ ...draft, description: e.target.value });
-                setJustSaved(false);
-              }}
-              disabled={readOnly}
-            />
-          </Field>
-          <Field label="Data refresh (s)" className="w-32">
-            <input
-              ref={dataRefreshRef}
-              className={inputClass}
-              type="number"
-              min={5}
-              max={3600}
-              required
-              value={draft.dataRefreshSeconds}
-              onChange={(e) => {
-                setDraft({ ...draft, dataRefreshSeconds: Number(e.target.value) });
-                setJustSaved(false);
-              }}
-              disabled={readOnly}
-            />
-          </Field>
+        <div className="border-t border-divider p-4 sm:p-5">
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Description" className="min-w-0 flex-1 basis-64">
+              <input
+                className={inputClass}
+                value={draft.description}
+                onChange={(e) => {
+                  setDraft({ ...draft, description: e.target.value });
+                  setJustSaved(false);
+                }}
+                disabled={readOnly}
+              />
+            </Field>
+            <Field label="Data refresh (s)" className="w-32">
+              <input
+                ref={dataRefreshRef}
+                className={inputClass}
+                type="number"
+                min={5}
+                max={3600}
+                required
+                value={draft.dataRefreshSeconds}
+                onChange={(e) => {
+                  setDraft({ ...draft, dataRefreshSeconds: Number(e.target.value) });
+                  setJustSaved(false);
+                }}
+                disabled={readOnly}
+              />
+            </Field>
+          </div>
+          {usageCard && <div className="mt-4 xl:hidden">{usageCard}</div>}
         </div>
       </details>
       {readOnly && (
@@ -408,42 +455,7 @@ export function ScreenEditor({
               </ul>
             </Card>
           )}
-          {recordId && (
-            <Card title="Used by">
-              {usage.devices.length === 0 && usage.playlists.length === 0 ? (
-                <p className="text-sm text-subtle">Not assigned to any device or playlist.</p>
-              ) : (
-                <ul className="flex flex-col gap-1 text-sm">
-                  {usage.devices.map((d) => (
-                    <li key={d.id}>
-                      Device{' '}
-                      <DraftLink className="underline underline-offset-2" href={`/devices/${d.id}`}>
-                        {d.name ?? d.id}
-                      </DraftLink>
-                    </li>
-                  ))}
-                  {usage.playlists.map((p) => (
-                    <li key={p.id}>
-                      Playlist{' '}
-                      <DraftLink
-                        className="underline underline-offset-2"
-                        href={`/playlists/${p.id}`}
-                      >
-                        {p.name}
-                      </DraftLink>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {!readOnly && (
-                <div className="mt-3 flex justify-end">
-                  <Button variant="danger" size="sm" onClick={() => void remove()}>
-                    Delete screen
-                  </Button>
-                </div>
-              )}
-            </Card>
-          )}
+          {usageCard && <div className="hidden xl:block">{usageCard}</div>}
         </div>
       </div>
       {!readOnly && (

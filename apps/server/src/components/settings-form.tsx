@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import type { UpdateSettingsRequest } from '@/lib/api/types';
 import { api, ApiClientError } from '@/lib/client/api';
@@ -10,8 +10,10 @@ import {
   buildSettingsPatch,
   createSettingsDraft,
   editSettingsDraft,
+  isValidTimeZone,
   rebaseSettingsDraft,
   resetSettingsField,
+  TIMEZONE_ERROR_MESSAGE,
   type SettingsDraft,
   type SettingsFormValues,
 } from '@/lib/settings/form';
@@ -43,6 +45,8 @@ export function SettingsForm({
   const [notice, setNotice] = useState<SettingsNotice | null>(null);
   const [pending, setPending] = useState(false);
   const [check, setCheck] = useState<string | null>(null);
+  const [timezoneError, setTimezoneError] = useState<string | null>(null);
+  const timezoneInputRef = useRef<HTMLInputElement>(null);
   const timezones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
   const patchBody = useMemo(
     () => buildSettingsPatch(draft, saved, defaults),
@@ -54,6 +58,7 @@ export function SettingsForm({
 
   const set = (patch: Partial<SettingsFormValues>) => {
     setDraft((d) => editSettingsDraft(d, patch));
+    if ('timezone' in patch) setTimezoneError(null);
     setNotice(null);
   };
 
@@ -104,6 +109,7 @@ export function SettingsForm({
       setDraft((current) => rebaseSettingsDraft(current, submittedDraft, next.effective));
       setSaved(next.effective);
       setSavedOverrides(next.overrides);
+      setTimezoneError(null);
       setNotice({ kind: 'saved', message });
       router.refresh();
     } catch (err) {
@@ -116,11 +122,13 @@ export function SettingsForm({
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    if (pending) return;
-    if (!dirty) {
-      setNotice({ kind: 'info', message: 'No changes to save.' });
+    if (pending || !dirty) return;
+    if (typeof patchBody.timezone === 'string' && !isValidTimeZone(patchBody.timezone)) {
+      setTimezoneError(TIMEZONE_ERROR_MESSAGE);
+      timezoneInputRef.current?.focus();
       return;
     }
+    setTimezoneError(null);
     void patch(patchBody, draft, 'Connected displays are refreshing their data.');
   }
 
@@ -141,6 +149,7 @@ export function SettingsForm({
 
   const resetField = (key: keyof KioskSettings, label: string) => {
     setDraft((d) => resetSettingsField(d, defaults, key));
+    if (key === 'timezone') setTimezoneError(null);
     setError(null);
     setNotice({
       kind: 'info',
@@ -295,12 +304,15 @@ export function SettingsForm({
             <div className="flex min-w-0 flex-col gap-2">
               <Field label="Timezone">
                 <input
+                  ref={timezoneInputRef}
                   className={inputClass}
                   list="timezones"
                   value={form.timezone}
                   onChange={(e) => set({ timezone: e.target.value })}
-                  aria-describedby="timezone-hint"
-                  required
+                  aria-describedby={
+                    timezoneError ? 'timezone-hint timezone-error' : 'timezone-hint'
+                  }
+                  aria-invalid={timezoneError ? true : undefined}
                 />
                 <datalist id="timezones">
                   {timezones.map((tz) => (
@@ -310,6 +322,11 @@ export function SettingsForm({
                   ))}
                 </datalist>
               </Field>
+              {timezoneError && (
+                <p id="timezone-error" role="alert" className="text-xs text-danger">
+                  {timezoneError}
+                </p>
+              )}
               <div id="timezone-hint">{defaultHint('timezone', 'Timezone')}</div>
             </div>
           </div>
@@ -321,7 +338,7 @@ export function SettingsForm({
           error={error}
           {...settingsFeedback(notice, dirty, error)}
         >
-          <Button type="submit" variant="primary" disabled={pending}>
+          <Button type="submit" variant="primary" disabled={!dirty || pending}>
             Save changes
           </Button>
         </SaveBar>

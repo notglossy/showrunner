@@ -4,6 +4,7 @@ import {
   buildSettingsPatch,
   createSettingsDraft,
   editSettingsDraft,
+  isValidTimeZone,
   rebaseSettingsDraft,
   resetSettingsField,
   toSettingsForm,
@@ -19,6 +20,41 @@ const defaults: KioskSettings = {
 };
 
 describe('settings draft and patch model', () => {
+  it('accepts IANA timezones and aliases outside the canonical datalist suggestions', () => {
+    // Legacy aliases are accepted by Intl but omitted from supportedValuesOf suggestions.
+    expect(isValidTimeZone('US/Pacific')).toBe(true);
+    expect(isValidTimeZone('UTC')).toBe(true);
+    expect(isValidTimeZone('america/los_angeles')).toBe(true);
+  });
+
+  it('rejects empty and unknown timezones without rejecting unrelated draft edits', () => {
+    expect(isValidTimeZone('')).toBe(false);
+    expect(isValidTimeZone('   ')).toBe(false);
+    expect(isValidTimeZone('Mars/Olympus_Mons')).toBe(false);
+    expect(isValidTimeZone('Not/A_Zone')).toBe(false);
+
+    let draft = createSettingsDraft(defaults);
+    draft = editSettingsDraft(draft, {
+      timezone: '',
+      weatherLocationName: 'Pasadena',
+    });
+    expect(draft.form.timezone).toBe('');
+    expect(buildSettingsPatch(draft, defaults, defaults)).toMatchObject({
+      timezone: '',
+      weatherLocationName: 'Pasadena',
+    });
+  });
+
+  it('replaces an invalid timezone draft with a valid default when its reset is staged', () => {
+    let draft = createSettingsDraft(defaults);
+    draft = editSettingsDraft(draft, { timezone: 'Invalid/Zone' });
+    draft = resetSettingsField(draft, defaults, 'timezone');
+    expect(isValidTimeZone(draft.form.timezone)).toBe(true);
+    expect(buildSettingsPatch(draft, { ...defaults, timezone: 'UTC' }, defaults)).toEqual({
+      timezone: null,
+    });
+  });
+
   it('serializes an explicit reset as null when override equals default', () => {
     const saved: KioskSettings = {
       ...defaults,

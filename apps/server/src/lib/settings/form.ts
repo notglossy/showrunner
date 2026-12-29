@@ -11,6 +11,19 @@ export type SettingsFormValues = {
   timezone: string;
 };
 
+export const TIMEZONE_ERROR_MESSAGE = 'Choose a timezone, for example America/Los_Angeles.';
+
+/** Matches the settings API's IANA timezone rule rather than the datalist suggestions. */
+export function isValidTimeZone(timezone: string): boolean {
+  if (timezone.length === 0) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Draft values plus fields explicitly marked to reset to their environment default on save. */
 export interface SettingsDraft {
   form: SettingsFormValues;
